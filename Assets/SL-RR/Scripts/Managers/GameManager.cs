@@ -1,0 +1,469 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+public class GameManager : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] internal SocketIOManager socketManager;
+    [SerializeField] internal UIManager uiManager;
+    [SerializeField] private PopupManager popupManager;
+    [SerializeField] private SlotView slotView;
+
+    [Header("Spin Settings")]
+    [SerializeField] private float normalSpinDuration = 1.5f;
+    [SerializeField] private float turboSpinDuration = 2.0f;
+    [SerializeField] private float quickSpinCycleDuration = 0.8f;
+    [SerializeField, Min(0f)] private float autoPlayWinBoxMinimumDuration = 1f;
+
+    internal GameConfig gameConfig;
+    internal PlayerData playerData;
+    internal SpinResult lastResult;
+
+    internal GameState currentState;
+    internal SpinSpeed currentSpinSpeed;
+
+    internal int currentBetIndex;
+    internal double currentBetAmount;
+
+    internal bool isAutoPlaying;
+    internal int autoPlayTotalRounds;
+    internal int autoPlayRemainingRounds;
+
+    internal bool isInitialized;
+    internal bool initializationFailed;
+
+    private Coroutine spinCoroutine;
+    private bool stopRequested;
+    private float winBoxShownTime = -1f;
+
+    #region Initialization
+
+    private void Start()
+    {
+        currentState = GameState.Initializing;
+        currentSpinSpeed = SpinSpeed.Normal;
+        isInitialized = false;
+        initializationFailed = false;
+    }
+
+    internal void OnInitDataReceived(GameConfig config, PlayerData player, List<List<int>> initialMatrix)
+    {
+      
+        gameConfig = config;
+        playerData = player;
+        currentBetIndex = playerData.currentBetIndex;
+        UpdateBetAmount();
+
+        if (initialMatrix != null && slotView != null)
+        {
+            slotView.SetInitialMatrix(initialMatrix);
+        }
+
+        isInitialized = true;
+        currentState = GameState.Idle;
+
+        uiManager.OnGameInitialized();
+    }
+
+    #endregion
+
+    #region Bet Management
+
+    internal void IncreaseBet()
+    {
+        if (currentState != GameState.Idle || isAutoPlaying) return;
+        if (gameConfig == null || gameConfig.availableBets == null || gameConfig.availableBets.Count == 0) return;
+
+        int maxIndex = gameConfig.availableBets.Count - 1;
+        int nextIndex = currentBetIndex + 1;
+        if (nextIndex > maxIndex)
+        {
+            nextIndex = 0;
+        }
+
+        if (nextIndex == maxIndex)
+        {
+            AudioManager.Instance?.PlayMaxBetReached();
+        }
+        else
+        {
+            AudioManager.Instance?.PlayBetPlusMinus();
+        }
+
+        SetBetIndex(nextIndex);
+    }
+
+    internal void DecreaseBet()
+    {
+        if (currentState != GameState.Idle || isAutoPlaying) return;
+        if (gameConfig == null || gameConfig.availableBets == null || gameConfig.availableBets.Count == 0) return;
+
+        int maxIndex = gameConfig.availableBets.Count - 1;
+        int nextIndex = currentBetIndex - 1;
+        if (nextIndex < 0)
+        {
+            nextIndex = maxIndex;
+        }
+
+        if (nextIndex == maxIndex)
+        {
+            AudioManager.Instance?.PlayMaxBetReached();
+        }
+        else
+        {
+            AudioManager.Instance?.PlayBetPlusMinus();
+        }
+
+        SetBetIndex(nextIndex);
+    }
+
+    internal void SetBetIndex(int index)
+    {
+        currentBetIndex = index;
+        UpdateBetAmount();
+        uiManager.UpdateBetDisplay();
+        if (slotView != null) slotView.OnBetChanged();
+    }
+
+    private void UpdateBetAmount()
+    {
+        currentBetAmount = gameConfig.availableBets[currentBetIndex];
+    }
+
+    #endregion
+
+    #region Spin Control
+    
+    internal void RequestSpin()
+    {
+        if (currentState != GameState.Idle) return;
+        if (!socketManager.isConnected) return;
+
+        double totalPay = GetTotalPay();
+        if (playerData.balance < totalPay)
+        {
+            if (popupManager != null)
+            {
+                popupManager.ShowInsufficientFundsError();
+            }
+            return;
+        }
+
+        StartSpin();
+    }
+
+    internal void RequestStop()
+    {
+        if (currentState == GameState.Spinning)
+        {
+            if (isAutoPlaying)
+            {
+                StopAutoPlay();
+            }
+            else
+            {
+                stopRequested = true;
+                uiManager.DisableSpinButtonDuringStop();
+            }
+        }
+    }
+
+    private void StartSpin()
+    {
+        if (lastResult != null)
+        {
+            ProcessSpinResult();
+        }
+
+        lastResult = null;
+        currentState = GameState.Spinning;
+        stopRequested = false;
+        winBoxShownTime = -1f;
+
+        playerData.balance -= GetTotalPay();
+        if (playerData.balance < 0) playerData.balance = 0;
+
+        uiManager.OnSpinStarted();
+
+        if (slotView != null)
+        {
+            slotView.StartSpin();
+        }
+
+        socketManager.SendSpinRequest(currentBetIndex);
+
+        if (spinCoroutine != null)
+            StopCoroutine(spinCoroutine);
+        spinCoroutine = StartCoroutine(SpinRoutine());
+    }
+
+    private IEnumerator SpinRoutine()
+    {
+        float elapsed = 0f;
+
+        while (elapsed < GetSpinDuration() && !stopRequested)
+        {
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        if (stopRequested)
+        {
+            yield return new WaitForSeconds(0.5f);
+        }
+
+        while (lastResult == null)
+        {
+            yield return null;
+        }
+
+        currentState = GameState.Stopping;
+
+        if (slotView != null && lastResult.resultMatrix != null)
+        {
+            if (currentSpinSpeed == SpinSpeed.QuickSpin || stopRequested)
+            {
+                slotView.QuickStop(lastResult.resultMatrix, OnReelsStoppedComplete);
+            }
+            else if (currentSpinSpeed == SpinSpeed.Turbo)
+            {
+                slotView.StopSpin(lastResult.resultMatrix, OnReelsStoppedComplete, isTurbo: true);
+            }
+            else
+            {
+                slotView.StopSpin(lastResult.resultMatrix, OnReelsStoppedComplete, isTurbo: false);
+            }
+        }
+        else
+        {
+            OnReelsStoppedComplete();
+        }
+    }
+
+    private void OnReelsStoppedComplete()
+    {
+        if (lastResult != null)
+        {
+            playerData = new PlayerData
+            {
+                balance = lastResult.playerData != null ? lastResult.playerData.balance : 0,
+                currentBetIndex = lastResult.playerData != null ? lastResult.playerData.currentBetIndex : currentBetIndex
+            };
+        }
+
+        double winVal = lastResult != null ? (lastResult.grandTotalWin > 0 ? lastResult.grandTotalWin : lastResult.winAmount) : 0;
+
+        uiManager.OnSpinStopping(lastResult);
+        currentState = GameState.Idle;
+
+        if (lastResult != null && winVal > 0)
+        {
+            slotView?.ShowWinBox();
+            if (isAutoPlaying && slotView != null)
+            {
+                winBoxShownTime = Time.time;
+            }
+        }
+
+        CompleteSpinPresentation();
+    }
+
+    private void CompleteSpinPresentation()
+    {
+        if (isAutoPlaying)
+        {
+            StartCoroutine(DelayBeforeNextRound());
+        }
+        else
+        {
+            ProcessSpinResult();
+        }
+    }
+
+
+
+
+
+
+
+    private IEnumerator DelayBeforeNextRound()
+    {
+        float delayTime = currentSpinSpeed == SpinSpeed.QuickSpin ? 0.3f : 0.5f;
+
+        if (winBoxShownTime >= 0f)
+        {
+            float visibleDuration = Time.time - winBoxShownTime;
+            float remainingWinBoxTime = Mathf.Max(0f, autoPlayWinBoxMinimumDuration - visibleDuration);
+            delayTime = Mathf.Max(delayTime, remainingWinBoxTime);
+        }
+
+        yield return new WaitForSeconds(delayTime);
+
+        ProcessSpinResult();
+    }
+
+    private float GetSpinDuration()
+    {
+        return currentSpinSpeed switch
+        {
+            SpinSpeed.Normal => normalSpinDuration,
+            SpinSpeed.Turbo => turboSpinDuration,
+            SpinSpeed.QuickSpin => quickSpinCycleDuration,
+            _ => normalSpinDuration
+        };
+    }
+
+    internal void OnSpinResultReceived(SpinResult result)
+    {
+        lastResult = result;
+
+        if (result.winLines != null)
+        {
+            for (int i = 0; i < result.winLines.Count; i++)
+            {
+                var line = result.winLines[i];
+
+            }
+        }
+    }
+
+    private void ProcessSpinResult()
+    {
+        playerData = lastResult.playerData;
+
+        uiManager.OnSpinCompleted(lastResult);
+
+        lastResult = null;
+
+        if (isAutoPlaying)
+        {
+            if (autoPlayTotalRounds != -1)
+            {
+                autoPlayRemainingRounds--;
+            }
+
+            uiManager.UpdateAutoPlayCount();
+
+            if (autoPlayTotalRounds != -1 && autoPlayRemainingRounds <= 0)
+            {
+                currentState = GameState.Idle;
+                StopAutoPlay();
+            }
+            else
+            {
+                double totalPay = GetTotalPay();
+                if (playerData.balance < totalPay)
+                {
+                    currentState = GameState.Idle;
+                    StopAutoPlay();
+                    if (popupManager != null) popupManager.ShowInsufficientFundsError();
+                }
+                else
+                {
+                    currentState = GameState.Idle;
+                    RequestSpin();
+                }
+            }
+        }
+        else
+        {
+            currentState = GameState.Idle;
+        }
+    }
+
+    #endregion
+
+    #region Spin Speed Control
+
+    internal void SetSpinSpeed(SpinSpeed speed)
+    {
+        currentSpinSpeed = speed;
+
+        if (currentState == GameState.Stopping && speed == SpinSpeed.QuickSpin)
+        {
+            if (slotView != null && lastResult != null && lastResult.resultMatrix != null)
+            {
+                slotView.QuickStop(lastResult.resultMatrix, OnReelsStoppedComplete);
+            }
+        }
+    }
+
+    #endregion
+
+
+
+    #region Auto Play
+
+    internal void StartAutoPlay(int rounds)
+    {
+        if (currentState != GameState.Idle) return;
+
+        double totalPay = GetTotalPay();
+        if (playerData.balance < totalPay)
+        {
+            if (popupManager != null) popupManager.ShowInsufficientFundsError();
+            return;
+        }
+
+        isAutoPlaying = true;
+        autoPlayTotalRounds = rounds;
+        autoPlayRemainingRounds = rounds;
+
+        uiManager.OnAutoPlayStarted();
+        RequestSpin();
+    }
+
+    internal void StopAutoPlay()
+    {
+        isAutoPlaying = false;
+        autoPlayRemainingRounds = 0;
+
+        uiManager.OnAutoPlayStopped();
+    }
+
+    #endregion
+
+
+
+    #region Connection Events
+
+    internal void OnDisconnected()
+    {
+        if (spinCoroutine != null)
+        {
+            StopCoroutine(spinCoroutine);
+            spinCoroutine = null;
+        }
+
+        if (isAutoPlaying)
+        {
+            StopAutoPlay();
+        }
+
+        currentState = GameState.Idle;
+    }
+
+    internal void ExitGame()
+    {
+        socketManager.CloseSocket();
+
+    }
+
+    #endregion
+
+    #region Helper Methods
+
+    internal double GetTotalPay()
+    {
+        double divisor = (gameConfig != null && gameConfig.paylineCount > 0) ? gameConfig.paylineCount : 25;
+        return currentBetAmount * divisor;
+    }
+
+    internal bool IsSpinning()
+    {
+        return currentState == GameState.Spinning || currentState == GameState.Stopping;
+    }
+
+    #endregion
+}
