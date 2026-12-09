@@ -1,0 +1,70 @@
+LADY.png
+size:1936,844
+filter:Linear,Linear
+pma:true
+back_hair
+bounds:1074,340,502,654
+offsets:0,2,564,656
+rotate:90
+body
+bounds:2,259,583,1070
+offsets:72,25,686,1370
+rotate:90
+ear ring
+bounds:1730,341,21,42
+rotate:90
+face
+bounds:554,60,197,205
+offsets:0,0,197,212
+rotate:90
+front_hair_right
+bounds:1730,534,204,308
+offsets:8,0,213,332
+front_hairs
+bounds:1445,7,463,331
+offsets:0,262,477,606
+front_left_hair
+bounds:761,18,150,220
+offsets:0,3,150,225
+rotate:90
+index_finger
+bounds:1730,364,48,103
+offsets:0,2,48,107
+rotate:90
+left closed eye
+bounds:1898,476,56,34
+rotate:90
+left eye
+bounds:1040,203,54,29
+rotate:90
+left palm
+bounds:1730,414,166,118
+offsets:1,1,167,119
+left_hand
+bounds:1074,2,336,369
+offsets:0,0,342,369
+rotate:90
+mid_finger
+bounds:1910,241,24,97
+offsets:2,3,27,100
+pinky_finger
+bounds:1835,342,44,70
+offsets:0,2,45,73
+right closed eye
+bounds:1898,430,44,33
+rotate:90
+right eye
+bounds:1040,157,44,28
+rotate:90
+right hand
+bounds:761,170,87,277
+offsets:1,0,89,278
+rotate:90
+right_palm
+bounds:983,16,87,139
+offsets:0,1,97,143
+ring_finger
+bounds:1898,340,30,88
+offsets:1,0,32,89
+top part
+bounds:2,20,550,237

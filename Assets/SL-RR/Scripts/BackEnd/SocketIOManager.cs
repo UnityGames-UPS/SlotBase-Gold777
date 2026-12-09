@@ -5,10 +5,15 @@ using UnityEngine;
 using Best.SocketIO;
 using Best.SocketIO.Events;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine.UI;
 
 public class SocketIOManager : MonoBehaviour
 {
+    // Canonical identifier reported by the Casino Mock Client. Comparisons remain
+    // case-insensitive, but the required hyphen is intentionally preserved.
+    private const string Gold777GameId = "sl-g7";
+
     [SerializeField] private string testToken = "test-token";
     protected string testSocketURL = "https://devrealtime.dingdinghouse.com/";
     protected string nameSpace = "playground";
@@ -132,8 +137,8 @@ public class SocketIOManager : MonoBehaviour
             string incomingSocketURL = authData.socketURL;
             string incomingNameSpace = !string.IsNullOrEmpty(authData.nameSpace) ? authData.nameSpace : nameSpace;
 
-            // If socket is already initialized and the incoming token matches our current token, bypass re-initialization
-            if (socketSetupStarted && authToken == incomingToken && socketURL == incomingSocketURL)
+            // Do not keep a socket alive when the host moves the session to a different namespace.
+            if (socketSetupStarted && authToken == incomingToken && socketURL == incomingSocketURL && nameSpace == incomingNameSpace)
             {
                 Debug.LogWarning("[SocketIO] Matching auth token received, bypassing re-initialization.");
                 return;
@@ -301,10 +306,19 @@ public class SocketIOManager : MonoBehaviour
 
     private void OnInitReceived(string jsonData)
     {
-        Debug.Log($"[SocketIO] Init received: {jsonData}");
+        Debug.Log("[SocketIO] Init received.");
 
         try
         {
+            LogGold777BackendInit(jsonData);
+            if (!TryValidateGold777GameIdentity(jsonData, out string identityError))
+            {
+                Debug.LogError($"[Gold777 Backend Init] {identityError}");
+                gameManager.initializationFailed = true;
+                if (popupManager != null) popupManager.ShowServerError(identityError);
+                return;
+            }
+
             var initData = JsonConvert.DeserializeObject<InitData>(jsonData);
             var gameConfig = InitDataConverter.ConvertToGameConfig(initData);
             var playerData = InitDataConverter.ConvertToPlayerData(initData.player);
@@ -339,33 +353,240 @@ public class SocketIOManager : MonoBehaviour
         }
     }
 
-    private void OnResultReceived(string jsonData)
+    /// <summary>
+    /// Redacted development diagnostic for determining which game:init contract the
+    /// backend supplied. It deliberately reports only configuration metadata and
+    /// never writes the raw packet, player object, balance, cookie, or token.
+    /// </summary>
+    private void LogGold777BackendInit(string jsonData)
     {
-        if (!jsonData.Contains("\"id\":\"spinResult\"") && !jsonData.Contains("\"id\":\"ResultData\""))
-        {
-            return;
-        }
-
-        Debug.Log($"[SocketIO] Result received: {jsonData}");
-
         try
         {
-            var serverResponse = JsonConvert.DeserializeObject<ServerSpinResponse>(jsonData);
+            JObject root = JObject.Parse(jsonData);
+            bool hasNestedConfig = root["gameData"] is JObject || root["uiData"] is JObject;
+            bool hasFlatConfig = root["bets"] != null || root["matrix"] != null ||
+                                 root["symbols"] != null || root["lines"] != null;
 
-            if (!serverResponse.success)
+            string messageId = DescribeFirstPresentValue(root, "id");
+            string gameId = DescribeFirstPresentValue(root,
+                "gameData.gameId", "gameData.id", "game.gameId", "game.id", "config.gameId", "config.id", "gameId");
+            string gameName = DescribeFirstPresentValue(root,
+                "gameData.name", "game.name", "config.name", "name");
+            List<string> paylineFields = CollectPaylineNumericFields(root);
+            List<string> paylineLayouts = CollectPaylineLayouts(root);
+
+            string shape = hasNestedConfig
+                ? (hasFlatConfig ? "mixed nested+flat" : "nested")
+                : (hasFlatConfig ? "flat" : "unrecognised");
+
+            string parsedTotalLines = DescribeTokenValue(root, "gameData.totalLines");
+            string parseSource = root.SelectToken("gameData.totalLines") != null
+                ? $"gameData.totalLines={parsedTotalLines}"
+                : "gameData.totalLines is absent; payline count will be derived from validated gameData.lines";
+
+            Debug.Log(
+                $"[Gold777 Backend Init] shape={shape} | " +
+                $"messageId={messageId} | gameId={gameId} | gameName={gameName} | " +
+                $"paylineNumericFields={(paylineFields.Count > 0 ? string.Join(", ", paylineFields) : "none")} | " +
+                $"paylineLayouts={(paylineLayouts.Count > 0 ? string.Join(", ", paylineLayouts) : "none")} | " +
+                $"clientPaylineParse={parseSource} | expectedGameId={Gold777GameId} | expectedGameName=Gold 777 | expectedPaylines=3");
+        }
+        catch (Exception e)
+        {
+            Debug.LogWarning($"[Gold777 Backend Init] Unable to inspect configuration shape safely: {e.Message}");
+        }
+    }
+
+    private static bool TryValidateGold777GameIdentity(string jsonData, out string error)
+    {
+        error = null;
+        JObject root = JObject.Parse(jsonData);
+
+        string gameId = GetFirstStringValue(root,
+            "gameData.gameId", "gameData.id", "game.gameId", "game.id", "config.gameId", "config.id", "gameId");
+        if (!string.IsNullOrEmpty(gameId) && !string.Equals(gameId, Gold777GameId, StringComparison.OrdinalIgnoreCase))
+        {
+            error = "The backend initialized a different game ID. Gold 777 gameplay was not started.";
+            return false;
+        }
+
+        string gameName = GetFirstStringValue(root, "gameData.name", "game.name", "config.name", "name");
+        if (!string.IsNullOrEmpty(gameName) && !string.Equals(gameName, "Gold 777", StringComparison.OrdinalIgnoreCase))
+        {
+            error = "The backend initialized a different game name. Gold 777 gameplay was not started.";
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(gameId) && string.IsNullOrEmpty(gameName))
+        {
+            Debug.LogWarning("[Gold777 Backend Init] Game identity is not supplied by game:init and remains unverified. The message id is not treated as a game ID.");
+        }
+
+        return true;
+    }
+
+    private static string GetFirstStringValue(JObject root, params string[] paths)
+    {
+        for (int index = 0; index < paths.Length; index++)
+        {
+            JToken token = root.SelectToken(paths[index]);
+            if (token != null && token.Type == JTokenType.String) return token.Value<string>();
+        }
+
+        return null;
+    }
+
+    private static string DescribeFirstPresentValue(JObject root, params string[] paths)
+    {
+        for (int index = 0; index < paths.Length; index++)
+        {
+            JToken token = root.SelectToken(paths[index]);
+            if (token != null && token.Type != JTokenType.Null)
             {
-                Debug.LogError("[SocketIO] Spin failed");
+                return $"{paths[index]}={SanitizeConfigurationValue(token)}";
+            }
+        }
+
+        return "not supplied";
+    }
+
+    private static string DescribeTokenValue(JObject root, string path)
+    {
+        JToken token = root.SelectToken(path);
+        return token == null ? "absent" : SanitizeConfigurationValue(token);
+    }
+
+    private static List<string> CollectPaylineNumericFields(JObject root)
+    {
+        var fields = new List<string>();
+        CollectPaylineNumericFields(root, string.Empty, fields);
+        return fields;
+    }
+
+    private static void CollectPaylineNumericFields(JToken token, string path, List<string> fields)
+    {
+        if (token is JObject obj)
+        {
+            foreach (JProperty property in obj.Properties())
+            {
+                // Never traverse account or authentication branches, even if a
+                // backend happens to use a similarly named numeric property there.
+                string propertyName = property.Name;
+                if (propertyName.Equals("player", StringComparison.OrdinalIgnoreCase) ||
+                    propertyName.Equals("balance", StringComparison.OrdinalIgnoreCase) ||
+                    propertyName.Equals("token", StringComparison.OrdinalIgnoreCase) ||
+                    propertyName.Equals("cookie", StringComparison.OrdinalIgnoreCase) ||
+                    propertyName.Equals("auth", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string propertyPath = string.IsNullOrEmpty(path) ? propertyName : path + "." + propertyName;
+                bool isPaylineField = propertyName.IndexOf("line", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                      propertyName.IndexOf("payline", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (isPaylineField && (property.Value.Type == JTokenType.Integer || property.Value.Type == JTokenType.Float))
+                {
+                    fields.Add($"{propertyPath}={SanitizeConfigurationValue(property.Value)}");
+                }
+
+                CollectPaylineNumericFields(property.Value, propertyPath, fields);
+            }
+        }
+        else if (token is JArray array)
+        {
+            for (int index = 0; index < array.Count; index++)
+            {
+                CollectPaylineNumericFields(array[index], path + "[" + index + "]", fields);
+            }
+        }
+    }
+
+    private static List<string> CollectPaylineLayouts(JObject root)
+    {
+        var layouts = new List<string>();
+        CollectPaylineLayouts(root, string.Empty, layouts);
+        return layouts;
+    }
+
+    private static void CollectPaylineLayouts(JToken token, string path, List<string> layouts)
+    {
+        if (token is JObject obj)
+        {
+            foreach (JProperty property in obj.Properties())
+            {
+                if (property.Name.Equals("player", StringComparison.OrdinalIgnoreCase) ||
+                    property.Name.Equals("auth", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string propertyPath = string.IsNullOrEmpty(path) ? property.Name : path + "." + property.Name;
+                bool isPaylineArray = (property.Name.Equals("lines", StringComparison.OrdinalIgnoreCase) ||
+                                       property.Name.Equals("paylines", StringComparison.OrdinalIgnoreCase)) &&
+                                      property.Value is JArray;
+                if (isPaylineArray)
+                {
+                    JArray array = (JArray)property.Value;
+                    int firstRowLength = array.Count > 0 && array[0] is JArray firstRow ? firstRow.Count : 0;
+                    layouts.Add($"{propertyPath}=array(rows:{array.Count}, firstRowValues:{firstRowLength})");
+                }
+
+                CollectPaylineLayouts(property.Value, propertyPath, layouts);
+            }
+        }
+        else if (token is JArray array)
+        {
+            for (int index = 0; index < array.Count; index++)
+            {
+                CollectPaylineLayouts(array[index], path + "[" + index + "]", layouts);
+            }
+        }
+    }
+
+    private static string SanitizeConfigurationValue(JToken token)
+    {
+        // Identity and numeric configuration values are intentionally allowed. Object
+        // and array values are represented by their type so packet contents stay private.
+        return token.Type == JTokenType.String || token.Type == JTokenType.Integer || token.Type == JTokenType.Float
+            ? token.ToString(Formatting.None)
+            : "<" + token.Type + ">";
+    }
+
+    private void OnResultReceived(string jsonData)
+    {
+        bool isRecognizedSpinResult = false;
+        try
+        {
+            JObject resultEnvelope = JObject.Parse(jsonData);
+            string messageId = resultEnvelope.Value<string>("id");
+            if (!string.Equals(messageId, "spinResult", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(messageId, "ResultData", StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogWarning("[SocketIO] Ignored unrelated result message.");
                 return;
             }
 
-            double currentBalance = gameManager.playerData.balance;
-            double betAmount = gameManager.currentBetAmount;
+            isRecognizedSpinResult = true;
+
+            Debug.Log("[SocketIO] Spin result received.");
+            var serverResponse = JsonConvert.DeserializeObject<ServerSpinResponse>(jsonData);
+
+            if (serverResponse == null || !serverResponse.success)
+            {
+                Debug.LogError("[SocketIO] Spin failed");
+                gameManager?.OnSpinRequestFailed("The backend rejected the spin request.", true);
+                return;
+            }
+
+            if (serverResponse.payload?.lineWins != null)
+            {
+                Debug.Log($"[Gold777 Wins] Raw lineWins={JsonConvert.SerializeObject(serverResponse.payload.lineWins)}");
+            }
+
             GameConfig gameConfig = gameManager.gameConfig;
 
             SpinResult result = InitDataConverter.ConvertServerResponseToSpinResult(
                 serverResponse,
-                currentBalance,
-                betAmount,
                 gameConfig
             );
 
@@ -375,7 +596,15 @@ public class SocketIOManager : MonoBehaviour
         }
         catch (Exception e)
         {
-            Debug.LogError($"[SocketIO] Result parse failed: {e.Message}");
+            if (isRecognizedSpinResult)
+            {
+                Debug.LogError($"[SocketIO] Spin-result parse failed: {e.Message}");
+                gameManager?.OnSpinRequestFailed("The spin result could not be processed.", false);
+            }
+            else
+            {
+                Debug.LogWarning($"[SocketIO] Ignored malformed or unrelated result message: {e.Message}");
+            }
         }
     }
 
@@ -391,7 +620,7 @@ public class SocketIOManager : MonoBehaviour
 
     private void OnBalanceSyncReceived(string jsonData)
     {
-        Debug.Log($"[SocketIO] Balance Sync received: {jsonData}");
+        Debug.Log("[SocketIO] Balance Sync received.");
 
         try
         {
@@ -399,12 +628,7 @@ public class SocketIOManager : MonoBehaviour
             
             if (gameManager != null && gameManager.playerData != null)
             {
-                gameManager.playerData.balance = syncData.balance;
-                
-                if (uiManager != null)
-                {
-                    uiManager.UpdateBalanceDisplay();
-                }
+                gameManager.OnAuthoritativeBalanceSync(syncData.balance);
             }
         }
         catch (Exception e)

@@ -1,0 +1,754 @@
+fileFormatVersion: 2
+guid: 7d90b43a9ab57fa44b8856b0452c66fe
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8917493029208263117
+    second: LADY_0
+  - first:
+      213: -6046770572851919238
+    second: LADY_1
+  - first:
+      213: -4109994941122876994
+    second: LADY_2
+  - first:
+      213: -9120197226834256625
+    second: LADY_3
+  - first:
+      213: 7897617952844812772
+    second: LADY_4
+  - first:
+      213: -8544308793337307398
+    second: LADY_5
+  - first:
+      213: -6274555527580750594
+    second: LADY_6
+  - first:
+      213: -711824447489761231
+    second: LADY_7
+  - first:
+      213: -7160085210110687288
+    second: LADY_8
+  - first:
+      213: 9088852717369499578
+    second: LADY_9
+  - first:
+      213: -7165274138796473457
+    second: LADY_10
+  - first:
+      213: -4063945954586489348
+    second: LADY_11
+  - first:
+      213: 3954558503349236606
+    second: LADY_12
+  - first:
+      213: -6299895039507453635
+    second: LADY_13
+  - first:
+      213: -7244900348963188242
+    second: LADY_14
+  - first:
+      213: 6139414308688556225
+    second: LADY_15
+  - first:
+      213: 4107256484157389312
+    second: LADY_16
+  - first:
+      213: 5600973735617367216
+    second: LADY_17
+  - first:
+      213: -5592103605461915186
+    second: LADY_18
+  - first:
+      213: 1866867695318797515
+    second: LADY_19
+  - first:
+      213: 1867012471471697462
+    second: LADY_20
+  - first:
+      213: 4439598375012518496
+    second: LADY_21
+  - first:
+      213: -4205737996016954487
+    second: LADY_22
+  - first:
+      213: 5621855648055118348
+    second: LADY_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 0
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: LADY_0
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 676
+        width: 222
+        height: 150
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 336f40b3653be3480800000000000000
+      internalID: -8917493029208263117
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_1
+      rect:
+        serializedVersion: 2
+        x: 983
+        y: 688
+        width: 87
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7640ee733e851ca0800000000000000
+      internalID: -6046770572851919238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_2
+      rect:
+        serializedVersion: 2
+        x: 1074
+        y: 506
+        width: 369
+        height: 337
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb9e7b1706d56f6c0800000000000000
+      internalID: -4109994941122876994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_3
+      rect:
+        serializedVersion: 2
+        x: 1445
+        y: 506
+        width: 464
+        height: 332
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0d9a0d61fc8e6180800000000000000
+      internalID: -9120197226834256625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_4
+      rect:
+        serializedVersion: 2
+        x: 1694
+        y: 825
+        width: 13
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e1101b4fa9f99d60800000000000000
+      internalID: 7897617952844812772
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_5
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 587
+        width: 550
+        height: 237
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afe12e11c648c6980800000000000000
+      internalID: -8544308793337307398
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_6
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 587
+        width: 206
+        height: 197
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efce51fddfc4ce8a0800000000000000
+      internalID: -6274555527580750594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_7
+      rect:
+        serializedVersion: 2
+        x: 760
+        y: 586
+        width: 278
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1302fe8bf671f16f0800000000000000
+      internalID: -711824447489761231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_8
+      rect:
+        serializedVersion: 2
+        x: 1040
+        y: 643
+        width: 28
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8c703d9ef6442ac90800000000000000
+      internalID: -7160085210110687288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_9
+      rect:
+        serializedVersion: 2
+        x: 1040
+        y: 587
+        width: 29
+        height: 54
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abf17a24467122e70800000000000000
+      internalID: 9088852717369499578
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_10
+      rect:
+        serializedVersion: 2
+        x: 1909
+        y: 505
+        width: 26
+        height: 98
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f834ebe4225df8c90800000000000000
+      internalID: -7165274138796473457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_11
+      rect:
+        serializedVersion: 2
+        x: 1
+        y: 1
+        width: 1063
+        height: 580
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfd8c7e9fa6f997c0800000000000000
+      internalID: -4063945954586489348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_12
+      rect:
+        serializedVersion: 2
+        x: 1564
+        y: 505
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e73b1a3b10a61e630800000000000000
+      internalID: 3954558503349236606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_13
+      rect:
+        serializedVersion: 2
+        x: 1799
+        y: 505
+        width: 20
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d39a9eff6d64298a0800000000000000
+      internalID: -6299895039507453635
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_14
+      rect:
+        serializedVersion: 2
+        x: 1831
+        y: 505
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee112fa8481f47b90800000000000000
+      internalID: -7244900348963188242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_15
+      rect:
+        serializedVersion: 2
+        x: 1897
+        y: 416
+        width: 32
+        height: 89
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c0f45629c4933550800000000000000
+      internalID: 6139414308688556225
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_16
+      rect:
+        serializedVersion: 2
+        x: 1074
+        y: 2
+        width: 663
+        height: 499
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00afe9bd208eff830800000000000000
+      internalID: 4107256484157389312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_17
+      rect:
+        serializedVersion: 2
+        x: 1730
+        y: 482
+        width: 42
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bc04c3ffe7aabd40800000000000000
+      internalID: 5600973735617367216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_18
+      rect:
+        serializedVersion: 2
+        x: 1835
+        y: 431
+        width: 45
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec9e249266bd462b0800000000000000
+      internalID: -5592103605461915186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_19
+      rect:
+        serializedVersion: 2
+        x: 1729
+        y: 432
+        width: 105
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bcc012e174278e910800000000000000
+      internalID: 1866867695318797515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_20
+      rect:
+        serializedVersion: 2
+        x: 1729
+        y: 311
+        width: 167
+        height: 119
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63e6b4173f5f8e910800000000000000
+      internalID: 1867012471471697462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_21
+      rect:
+        serializedVersion: 2
+        x: 1898
+        y: 370
+        width: 33
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06ac508333f9c9d30800000000000000
+      internalID: 4439598375012518496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_22
+      rect:
+        serializedVersion: 2
+        x: 1898
+        y: 312
+        width: 34
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 983db09539732a5c0800000000000000
+      internalID: -4205737996016954487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: LADY_23
+      rect:
+        serializedVersion: 2
+        x: 1732
+        y: 2
+        width: 203
+        height: 309
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0a49d01de7d40e40800000000000000
+      internalID: 5621855648055118348
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      LADY_0: -8917493029208263117
+      LADY_1: -6046770572851919238
+      LADY_10: -7165274138796473457
+      LADY_11: -4063945954586489348
+      LADY_12: 3954558503349236606
+      LADY_13: -6299895039507453635
+      LADY_14: -7244900348963188242
+      LADY_15: 6139414308688556225
+      LADY_16: 4107256484157389312
+      LADY_17: 5600973735617367216
+      LADY_18: -5592103605461915186
+      LADY_19: 1866867695318797515
+      LADY_2: -4109994941122876994
+      LADY_20: 1867012471471697462
+      LADY_21: 4439598375012518496
+      LADY_22: -4205737996016954487
+      LADY_23: 5621855648055118348
+      LADY_3: -9120197226834256625
+      LADY_4: 7897617952844812772
+      LADY_5: -8544308793337307398
+      LADY_6: -6274555527580750594
+      LADY_7: -711824447489761231
+      LADY_8: -7160085210110687288
+      LADY_9: 9088852717369499578
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

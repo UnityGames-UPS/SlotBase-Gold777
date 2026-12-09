@@ -10,11 +10,8 @@ mergeInto(LibraryManager.library, {
       var message = UTF8ToString(messagePtr);
       if(window.ReactNativeWebView){
         if(message == "authToken"){
-          window.ReactNativeWebView.postMessage("if message is authtoken");
           var injectedObjectJson = window.ReactNativeWebView.injectedObjectJson();
           var injectedObj = JSON.parse(injectedObjectJson);
-
-          window.ReactNativeWebView.postMessage('Injected obj : ' + injectedObjectJson);
           
           var combinedData = JSON.stringify({
               socketURL: injectedObj.socketURL.trim(),

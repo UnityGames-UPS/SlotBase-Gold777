@@ -1,0 +1,416 @@
+fileFormatVersion: 2
+guid: 0be33aea50e01504dbf5ee16ed6f9d25
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 758648583554215630
+    second: YELLOW NUMBERS_0
+  - first:
+      213: 2901797644762885362
+    second: YELLOW NUMBERS_1
+  - first:
+      213: 6809883041114064426
+    second: YELLOW NUMBERS_2
+  - first:
+      213: 4387269535821060016
+    second: YELLOW NUMBERS_3
+  - first:
+      213: 239599775871523957
+    second: YELLOW NUMBERS_4
+  - first:
+      213: 871505488090901579
+    second: YELLOW NUMBERS_5
+  - first:
+      213: 499341008017003454
+    second: YELLOW NUMBERS_6
+  - first:
+      213: 6538949707514240836
+    second: YELLOW NUMBERS_7
+  - first:
+      213: 2401534539289777077
+    second: YELLOW NUMBERS_8
+  - first:
+      213: -7784738064253076493
+    second: YELLOW NUMBERS_9
+  - first:
+      213: 711252618687858092
+    second: YELLOW NUMBERS_10
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_0
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 248
+        width: 560
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ece2a140ed2478a00800000000000000
+      internalID: 758648583554215630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_1
+      rect:
+        serializedVersion: 2
+        x: 1090
+        y: 248
+        width: 505
+        height: 734
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fc28226591454820800000000000000
+      internalID: 2901797644762885362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_2
+      rect:
+        serializedVersion: 2
+        x: 1929
+        y: 238
+        width: 502
+        height: 740
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a268f8bab80918e50800000000000000
+      internalID: 6809883041114064426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_3
+      rect:
+        serializedVersion: 2
+        x: 2771
+        y: 218
+        width: 499
+        height: 750
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b7d188e566b2ec30800000000000000
+      internalID: 4387269535821060016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_4
+      rect:
+        serializedVersion: 2
+        x: 3566
+        y: 217
+        width: 571
+        height: 730
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57cd5190aba335300800000000000000
+      internalID: 239599775871523957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_5
+      rect:
+        serializedVersion: 2
+        x: 4456
+        y: 197
+        width: 486
+        height: 739
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b4c267dbf95381c00800000000000000
+      internalID: 871505488090901579
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_6
+      rect:
+        serializedVersion: 2
+        x: 5269
+        y: 184
+        width: 530
+        height: 741
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb393ac40040ee600800000000000000
+      internalID: 499341008017003454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_7
+      rect:
+        serializedVersion: 2
+        x: 6111
+        y: 185
+        width: 511
+        height: 730
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44fd7883d140fba50800000000000000
+      internalID: 6538949707514240836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_8
+      rect:
+        serializedVersion: 2
+        x: 6949
+        y: 163
+        width: 516
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5b3d23a80f6f35120800000000000000
+      internalID: 2401534539289777077
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_9
+      rect:
+        serializedVersion: 2
+        x: 7773
+        y: 164
+        width: 530
+        height: 740
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fbbbb2d9fd07f390800000000000000
+      internalID: -7784738064253076493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: YELLOW NUMBERS_10
+      rect:
+        serializedVersion: 2
+        x: 8741
+        y: 143
+        width: 281
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca5c4720d70eed900800000000000000
+      internalID: 711252618687858092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      YELLOW NUMBERS_0: 758648583554215630
+      YELLOW NUMBERS_1: 2901797644762885362
+      YELLOW NUMBERS_10: 711252618687858092
+      YELLOW NUMBERS_2: 6809883041114064426
+      YELLOW NUMBERS_3: 4387269535821060016
+      YELLOW NUMBERS_4: 239599775871523957
+      YELLOW NUMBERS_5: 871505488090901579
+      YELLOW NUMBERS_6: 499341008017003454
+      YELLOW NUMBERS_7: 6538949707514240836
+      YELLOW NUMBERS_8: 2401534539289777077
+      YELLOW NUMBERS_9: -7784738064253076493
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

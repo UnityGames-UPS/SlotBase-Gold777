@@ -1,0 +1,416 @@
+fileFormatVersion: 2
+guid: c5f26f27a5825914598f23159979bc3c
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8888125000233535660
+    second: PURPLE NUMBERS_0
+  - first:
+      213: -8442992396621425370
+    second: PURPLE NUMBERS_1
+  - first:
+      213: 4146048739062536673
+    second: PURPLE NUMBERS_2
+  - first:
+      213: -2062668175205631407
+    second: PURPLE NUMBERS_3
+  - first:
+      213: -1418810056375267984
+    second: PURPLE NUMBERS_4
+  - first:
+      213: 7190518575650521326
+    second: PURPLE NUMBERS_5
+  - first:
+      213: 2433755213008202864
+    second: PURPLE NUMBERS_6
+  - first:
+      213: 3671285988171459208
+    second: PURPLE NUMBERS_7
+  - first:
+      213: -6043480475267749715
+    second: PURPLE NUMBERS_8
+  - first:
+      213: 4640014806704966685
+    second: PURPLE NUMBERS_9
+  - first:
+      213: -5000767139219197902
+    second: PURPLE NUMBERS_10
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_0
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 349
+        width: 560
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 457bfc1576907a480800000000000000
+      internalID: -8888125000233535660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_1
+      rect:
+        serializedVersion: 2
+        x: 1042
+        y: 360
+        width: 505
+        height: 734
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6255e0ee52774da80800000000000000
+      internalID: -8442992396621425370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_2
+      rect:
+        serializedVersion: 2
+        x: 1882
+        y: 360
+        width: 502
+        height: 740
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e957498c59b98930800000000000000
+      internalID: 4146048739062536673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_3
+      rect:
+        serializedVersion: 2
+        x: 2727
+        y: 350
+        width: 499
+        height: 750
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15a7d5f193eef53e0800000000000000
+      internalID: -2062668175205631407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_4
+      rect:
+        serializedVersion: 2
+        x: 3523
+        y: 360
+        width: 571
+        height: 730
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07d000a55cf5f4ce0800000000000000
+      internalID: -1418810056375267984
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_5
+      rect:
+        serializedVersion: 2
+        x: 4414
+        y: 351
+        width: 486
+        height: 739
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ee04f7c2c8ad9c360800000000000000
+      internalID: 7190518575650521326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_6
+      rect:
+        serializedVersion: 2
+        x: 5229
+        y: 349
+        width: 530
+        height: 741
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07ceb9db87f66c120800000000000000
+      internalID: 2433755213008202864
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_7
+      rect:
+        serializedVersion: 2
+        x: 6072
+        y: 360
+        width: 511
+        height: 730
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 88a24d9a72703f230800000000000000
+      internalID: 3671285988171459208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_8
+      rect:
+        serializedVersion: 2
+        x: 6911
+        y: 349
+        width: 516
+        height: 751
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: da828a8078e312ca0800000000000000
+      internalID: -6043480475267749715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_9
+      rect:
+        serializedVersion: 2
+        x: 7737
+        y: 360
+        width: 530
+        height: 740
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d1cc33202e4a46040800000000000000
+      internalID: 4640014806704966685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: PURPLE NUMBERS_10
+      rect:
+        serializedVersion: 2
+        x: 8707
+        y: 350
+        width: 281
+        height: 296
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 230b46638c4b99ab0800000000000000
+      internalID: -5000767139219197902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      PURPLE NUMBERS_0: -8888125000233535660
+      PURPLE NUMBERS_1: -8442992396621425370
+      PURPLE NUMBERS_10: -5000767139219197902
+      PURPLE NUMBERS_2: 4146048739062536673
+      PURPLE NUMBERS_3: -2062668175205631407
+      PURPLE NUMBERS_4: -1418810056375267984
+      PURPLE NUMBERS_5: 7190518575650521326
+      PURPLE NUMBERS_6: 2433755213008202864
+      PURPLE NUMBERS_7: 3671285988171459208
+      PURPLE NUMBERS_8: -6043480475267749715
+      PURPLE NUMBERS_9: 4640014806704966685
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -8,6 +8,8 @@ using UnityEngine.EventSystems;
 
 public class UIManager : MonoBehaviour
 {
+    private const int Gold777PaylineCount = 3;
+
     [Header("References")]
     [SerializeField] private GameManager gameManager;
     [SerializeField] private PopupManager popupManager;
@@ -25,6 +27,12 @@ public class UIManager : MonoBehaviour
     [SerializeField] private TMP_Text betAmountTextPortrait;
     [SerializeField] private Button betPlusButtonPortrait;
     [SerializeField] private Button betMinusButtonPortrait;
+
+    [Header("Gold 777 Betting UI")]
+    [SerializeField] private TMP_Text goldBetBox1Text;
+    [SerializeField] private TMP_Text goldBetBox2Text;
+    [SerializeField] private TMP_Text goldBetBox3Text;
+    [SerializeField] private Button maximumBetButton;
 
     [Header("Balance & Win")]
     [SerializeField] private TMP_Text balanceText;
@@ -219,7 +227,6 @@ public class UIManager : MonoBehaviour
 
         InitializeExpandShrink();
 
-        if (gameScreen) gameScreen.SetActive(true);
         InitializeUI();
         StartCoroutine(WaitForInitialization());
         RegisterFullscreenListener();
@@ -347,6 +354,7 @@ public class UIManager : MonoBehaviour
         if (betMinusButton) betMinusButton.onClick.AddListener(() => gameManager.DecreaseBet());
         if (betPlusButtonPortrait) betPlusButtonPortrait.onClick.AddListener(() => gameManager.IncreaseBet());
         if (betMinusButtonPortrait) betMinusButtonPortrait.onClick.AddListener(() => gameManager.DecreaseBet());
+        if (maximumBetButton) maximumBetButton.onClick.AddListener(() => gameManager.SetMaximumBet());
 
         if (spinButton)
         {
@@ -525,7 +533,7 @@ public class UIManager : MonoBehaviour
         UpdateBalanceDisplay();
         if (result != null)
         {
-            UpdateWinDisplay(result.winAmount);
+            UpdateWinDisplay(result.totalWin);
         }
     }
 
@@ -533,7 +541,7 @@ public class UIManager : MonoBehaviour
     {
         if (result != null)
         {
-            UpdateWinDisplay(result.winAmount);
+            UpdateWinDisplay(result.totalWin);
         }
         UpdateBalanceDisplay();
 
@@ -644,9 +652,20 @@ public class UIManager : MonoBehaviour
         if (gameManager.gameConfig == null) return;
 
         double totalPay = gameManager.GetTotalPay();
+        double betPerPayline = totalPay / Gold777PaylineCount;
 
-        if (betAmountText) betAmountText.text = FormatAmount(totalPay);
-        if (betAmountTextPortrait) betAmountTextPortrait.text = "TOTAL PAY : " + FormatAmount(totalPay);
+        if (gameManager.gameConfig.paylineCount != Gold777PaylineCount)
+        {
+            Debug.LogWarning($"[Gold777 Bet] Expected {Gold777PaylineCount} paylines, but the initialized configuration reports {gameManager.gameConfig.paylineCount}. Gold 777 betting boxes use the confirmed three-payline rule.");
+        }
+
+        Debug.Log($"[Gold777 Bet] Display | index={gameManager.currentBetIndex} | total={totalPay:0.00} | configPaylines={gameManager.gameConfig.paylineCount} | perLine={betPerPayline:0.00}");
+
+        if (betAmountText) betAmountText.text = FormatBetAmount(totalPay);
+        if (betAmountTextPortrait) betAmountTextPortrait.text = "TOTAL PAY : " + FormatBetAmount(totalPay);
+        if (goldBetBox1Text) goldBetBox1Text.text = FormatBetAmount(betPerPayline);
+        if (goldBetBox2Text) goldBetBox2Text.text = FormatBetAmount(betPerPayline);
+        if (goldBetBox3Text) goldBetBox3Text.text = FormatBetAmount(betPerPayline);
 
         UpdateBetButtonStates();
         UpdateGameRulesDynamicTexts();
@@ -656,6 +675,7 @@ public class UIManager : MonoBehaviour
     {
         SetButtonInteractable(betMinusButton, betMinusButtonPortrait, true);
         SetButtonInteractable(betPlusButton, betPlusButtonPortrait, true);
+        if (maximumBetButton) maximumBetButton.interactable = true;
     }
 
     #endregion
@@ -1167,10 +1187,16 @@ public class UIManager : MonoBehaviour
         return amount.ToString("0.###");
     }
 
+    private string FormatBetAmount(double amount)
+    {
+        return amount.ToString("0.00");
+    }
+
     private void SetBetControlsEnabled(bool enabled)
     {
         SetButtonInteractable(betPlusButton, betPlusButtonPortrait, enabled);
         SetButtonInteractable(betMinusButton, betMinusButtonPortrait, enabled);
+        if (maximumBetButton) maximumBetButton.interactable = enabled;
     }
 
     #endregion

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 public class GameManager : MonoBehaviour
@@ -8,13 +9,20 @@ public class GameManager : MonoBehaviour
     [SerializeField] internal SocketIOManager socketManager;
     [SerializeField] internal UIManager uiManager;
     [SerializeField] private PopupManager popupManager;
-    [SerializeField] private SlotView slotView;
+
+    [Header("Gold 777 Reels")]
+    [SerializeField] private Gold777ReelController gold777ReelController;
+
+    [Header("Gold 777 Lady")]
+    [SerializeField] private Gold777LadyAnimationController gold777LadyAnimationController;
 
     [Header("Spin Settings")]
     [SerializeField] private float normalSpinDuration = 1.5f;
     [SerializeField] private float turboSpinDuration = 2.0f;
     [SerializeField] private float quickSpinCycleDuration = 0.8f;
     [SerializeField, Min(0f)] private float autoPlayWinBoxMinimumDuration = 1f;
+    [SerializeField, Min(1f), Tooltip("Maximum time to wait for one accepted backend spin result before entering safe reconciliation state.")]
+    private float spinResponseTimeout = 15f;
 
     internal GameConfig gameConfig;
     internal PlayerData playerData;
@@ -35,6 +43,15 @@ public class GameManager : MonoBehaviour
 
     private Coroutine spinCoroutine;
     private bool stopRequested;
+    private bool reelStopCompletionHandled;
+    private bool spinSettlementApplied;
+    private bool spinResultAccepted;
+    private bool awaitingAuthoritativeBalanceReconciliation;
+    private double balanceBeforeSpin;
+    private double pendingSpinStake;
+    private long balanceSyncVersion;
+    private long balanceSyncVersionAtSpinStart;
+    private long balanceSyncVersionAtSpinResult;
     private float winBoxShownTime = -1f;
 
     #region Initialization
@@ -47,6 +64,36 @@ public class GameManager : MonoBehaviour
         initializationFailed = false;
     }
 
+    private void OnEnable()
+    {
+        SubscribeToGold777ReelPresentation();
+    }
+
+    private void OnDisable()
+    {
+        UnsubscribeFromGold777ReelPresentation();
+    }
+
+    private void SubscribeToGold777ReelPresentation()
+    {
+        if (gold777ReelController == null) return;
+
+        gold777ReelController.FirstWinningLinePresented -= OnFirstGold777WinningLinePresented;
+        gold777ReelController.FirstWinningLinePresented += OnFirstGold777WinningLinePresented;
+    }
+
+    private void UnsubscribeFromGold777ReelPresentation()
+    {
+        if (gold777ReelController == null) return;
+
+        gold777ReelController.FirstWinningLinePresented -= OnFirstGold777WinningLinePresented;
+    }
+
+    private void OnFirstGold777WinningLinePresented()
+    {
+        gold777LadyAnimationController?.PlayHairAction();
+    }
+
     internal void OnInitDataReceived(GameConfig config, PlayerData player, List<List<int>> initialMatrix)
     {
       
@@ -55,13 +102,21 @@ public class GameManager : MonoBehaviour
         currentBetIndex = playerData.currentBetIndex;
         UpdateBetAmount();
 
-        if (initialMatrix != null && slotView != null)
+        Debug.Log($"[Gold777 Bet] Init | bets=[{string.Join(", ", gameConfig.availableBets)}] | selectedIndex={currentBetIndex} | selectedTotal={currentBetAmount:0.00} | paylines={gameConfig.paylineCount}");
+
+        if (gold777ReelController != null)
         {
-            slotView.SetInitialMatrix(initialMatrix);
+            gold777ReelController.InitializeReels();
+        }
+        else
+        {
+            Debug.LogError("[Gold777 Reel] Gold777ReelController is not assigned. Gold 777 spins will remain unavailable.", this);
         }
 
         isInitialized = true;
         currentState = GameState.Idle;
+
+        gold777LadyAnimationController?.PlayIdle();
 
         uiManager.OnGameInitialized();
     }
@@ -118,12 +173,21 @@ public class GameManager : MonoBehaviour
         SetBetIndex(nextIndex);
     }
 
+    internal void SetMaximumBet()
+    {
+        if (currentState != GameState.Idle || isAutoPlaying) return;
+        if (gameConfig == null || gameConfig.availableBets == null || gameConfig.availableBets.Count == 0) return;
+
+        AudioManager.Instance?.PlayMaxBetReached();
+        SetBetIndex(gameConfig.availableBets.Count - 1);
+    }
+
     internal void SetBetIndex(int index)
     {
         currentBetIndex = index;
         UpdateBetAmount();
+        Debug.Log($"[Gold777 Bet] Selection | index={currentBetIndex} | selectedTotal={currentBetAmount:0.00} | paylines={gameConfig.paylineCount}");
         uiManager.UpdateBetDisplay();
-        if (slotView != null) slotView.OnBetChanged();
     }
 
     private void UpdateBetAmount()
@@ -138,7 +202,20 @@ public class GameManager : MonoBehaviour
     internal void RequestSpin()
     {
         if (currentState != GameState.Idle) return;
+        if (awaitingAuthoritativeBalanceReconciliation)
+        {
+            Debug.LogWarning("[Gold777 Balance] Spin blocked until an authoritative balance update reconciles the interrupted round.", this);
+            if (popupManager != null) popupManager.ShowServerError("Waiting for a balance update after the previous interrupted spin.");
+            return;
+        }
         if (!socketManager.isConnected) return;
+
+        if (gold777ReelController == null || !gold777ReelController.InitializeReels())
+        {
+            Debug.LogError("[Gold777 Reel] Assign and configure Gold777ReelController before requesting a spin.", this);
+            if (popupManager != null) popupManager.ShowServerError("Gold 777 reels are not configured.");
+            return;
+        }
 
         double totalPay = GetTotalPay();
         if (playerData.balance < totalPay)
@@ -165,6 +242,17 @@ public class GameManager : MonoBehaviour
             {
                 stopRequested = true;
                 uiManager.DisableSpinButtonDuringStop();
+
+                if (lastResult != null)
+                {
+                    if (spinCoroutine != null)
+                    {
+                        StopCoroutine(spinCoroutine);
+                        spinCoroutine = null;
+                    }
+
+                    BeginGoldReelStopping(accelerated: true);
+                }
             }
         }
     }
@@ -176,20 +264,32 @@ public class GameManager : MonoBehaviour
             ProcessSpinResult();
         }
 
+        if (!gold777ReelController.StartReels())
+        {
+            Debug.LogError("[Gold777 Reel] Reels could not start; the spin request was not sent.", this);
+            return;
+        }
+
+        // Every accepted manual or autoplay spin returns the Lady to her idle loop.
+        gold777LadyAnimationController?.PlayIdle();
+
         lastResult = null;
         currentState = GameState.Spinning;
         stopRequested = false;
+        reelStopCompletionHandled = false;
+        spinSettlementApplied = false;
+        spinResultAccepted = false;
         winBoxShownTime = -1f;
 
-        playerData.balance -= GetTotalPay();
+        balanceBeforeSpin = playerData.balance;
+        pendingSpinStake = GetTotalPay();
+        balanceSyncVersionAtSpinStart = balanceSyncVersion;
+        playerData.balance -= pendingSpinStake;
         if (playerData.balance < 0) playerData.balance = 0;
 
-        uiManager.OnSpinStarted();
+        Debug.Log($"[Gold777 Balance] Spin start | before={balanceBeforeSpin:0.00} | totalStake={pendingSpinStake:0.00} | optimistic={playerData.balance:0.00}");
 
-        if (slotView != null)
-        {
-            slotView.StartSpin();
-        }
+        uiManager.OnSpinStarted();
 
         socketManager.SendSpinRequest(currentBetIndex);
 
@@ -201,66 +301,71 @@ public class GameManager : MonoBehaviour
     private IEnumerator SpinRoutine()
     {
         float elapsed = 0f;
+        float minimumSpinDuration = Mathf.Max(GetSpinDuration(), gold777ReelController.MinimumSpinDuration);
 
-        while (elapsed < GetSpinDuration() && !stopRequested)
+        while (elapsed < minimumSpinDuration && !stopRequested)
         {
             elapsed += Time.deltaTime;
+            if (elapsed >= spinResponseTimeout)
+            {
+                HandleSpinResponseTimeout();
+                yield break;
+            }
             yield return null;
-        }
-
-        if (stopRequested)
-        {
-            yield return new WaitForSeconds(0.5f);
         }
 
         while (lastResult == null)
         {
+            elapsed += Time.deltaTime;
+            if (elapsed >= spinResponseTimeout)
+            {
+                HandleSpinResponseTimeout();
+                yield break;
+            }
             yield return null;
         }
 
+        BeginGoldReelStopping(stopRequested);
+    }
+
+    private void BeginGoldReelStopping(bool accelerated)
+    {
+        if (currentState == GameState.Stopping || lastResult == null) return;
+
         currentState = GameState.Stopping;
 
-        if (slotView != null && lastResult.resultMatrix != null)
+        if (gold777ReelController.StopReels(lastResult.resultMatrix, OnReelsStoppedComplete, accelerated))
         {
-            if (currentSpinSpeed == SpinSpeed.QuickSpin || stopRequested)
-            {
-                slotView.QuickStop(lastResult.resultMatrix, OnReelsStoppedComplete);
-            }
-            else if (currentSpinSpeed == SpinSpeed.Turbo)
-            {
-                slotView.StopSpin(lastResult.resultMatrix, OnReelsStoppedComplete, isTurbo: true);
-            }
-            else
-            {
-                slotView.StopSpin(lastResult.resultMatrix, OnReelsStoppedComplete, isTurbo: false);
-            }
+            return;
         }
-        else
-        {
-            OnReelsStoppedComplete();
-        }
+
+        Debug.LogError("[Gold777 Reel] Backend result did not contain a valid 3x3 Gold 777 matrix.", this);
+        gold777ReelController.CancelSpin();
+        spinCoroutine = null;
+        currentState = GameState.Idle;
+        uiManager.OnSpinCompleted();
+        if (popupManager != null) popupManager.ShowServerError("The spin result could not be displayed. Please reconnect and try again.");
     }
 
     private void OnReelsStoppedComplete()
     {
-        if (lastResult != null)
-        {
-            playerData = new PlayerData
-            {
-                balance = lastResult.playerData != null ? lastResult.playerData.balance : 0,
-                currentBetIndex = lastResult.playerData != null ? lastResult.playerData.currentBetIndex : currentBetIndex
-            };
-        }
+        if (reelStopCompletionHandled) return;
+        reelStopCompletionHandled = true;
+        spinCoroutine = null;
 
-        double winVal = lastResult != null ? (lastResult.grandTotalWin > 0 ? lastResult.grandTotalWin : lastResult.winAmount) : 0;
+        double winVal = lastResult != null ? lastResult.totalWin : 0;
+        SettleSpinBalance(lastResult, winVal);
 
         uiManager.OnSpinStopping(lastResult);
         currentState = GameState.Idle;
 
+        int winLineCount = lastResult?.winLines?.Count ?? 0;
+        Debug.Log($"[Gold777 WinAnimation] Reels stopped; forwarding {winLineCount} backend winning paylines to presentation.", this);
+        gold777ReelController.PlayWinningAnimations(lastResult != null ? lastResult.winLines : null);
+
         if (lastResult != null && winVal > 0)
         {
-            slotView?.ShowWinBox();
-            if (isAutoPlaying && slotView != null)
+            if (isAutoPlaying)
             {
                 winBoxShownTime = Time.time;
             }
@@ -316,22 +421,99 @@ public class GameManager : MonoBehaviour
 
     internal void OnSpinResultReceived(SpinResult result)
     {
-        lastResult = result;
-
-        if (result.winLines != null)
+        if (currentState != GameState.Spinning && currentState != GameState.Stopping)
         {
-            for (int i = 0; i < result.winLines.Count; i++)
-            {
-                var line = result.winLines[i];
+            Debug.LogWarning("[Gold777 Reel] Ignored a spin result because no Gold 777 spin is active.", this);
+            return;
+        }
 
+        if (spinResultAccepted)
+        {
+            Debug.LogWarning("[Gold777 Reel] Ignored duplicate backend spin result for the active round.", this);
+            return;
+        }
+
+        if (result == null || !HasValidGold777Matrix(result.resultMatrix))
+        {
+            Debug.LogError("[Gold777 Reel] Rejected backend result because its Gold 777 matrix contains invalid symbol data.", this);
+            if (result != null && result.hasAuthoritativePlayerBalance)
+            {
+                OnAuthoritativeBalanceSync(result.playerData.balance);
+            }
+            OnSpinRequestFailed("The backend returned an invalid reel result. Waiting for balance reconciliation.", false);
+            return;
+        }
+
+        spinResultAccepted = true;
+        lastResult = result;
+        balanceSyncVersionAtSpinResult = balanceSyncVersion;
+
+        LogGold777SpinResult(result);
+
+        if (stopRequested && currentState == GameState.Spinning)
+        {
+            if (spinCoroutine != null)
+            {
+                StopCoroutine(spinCoroutine);
+                spinCoroutine = null;
+            }
+
+            BeginGoldReelStopping(accelerated: true);
+        }
+    }
+
+    private void LogGold777SpinResult(SpinResult result)
+    {
+        var matrix = new StringBuilder();
+        if (result.resultMatrix != null)
+        {
+            for (int reelIndex = 0; reelIndex < result.resultMatrix.Count; reelIndex++)
+            {
+                if (reelIndex > 0) matrix.Append(" | ");
+                matrix.Append('[');
+                List<int> reel = result.resultMatrix[reelIndex];
+                if (reel != null)
+                {
+                    for (int rowIndex = 0; rowIndex < reel.Count; rowIndex++)
+                    {
+                        if (rowIndex > 0) matrix.Append(',');
+                        matrix.Append(reel[rowIndex]);
+                    }
+                }
+                matrix.Append(']');
             }
         }
+        else
+        {
+            matrix.Append("missing");
+        }
+
+        var wins = new StringBuilder();
+        if (result.winLines == null || result.winLines.Count == 0)
+        {
+            wins.Append("none");
+        }
+        else
+        {
+            for (int index = 0; index < result.winLines.Count; index++)
+            {
+                if (index > 0) wins.Append("; ");
+                WinLine line = result.winLines[index];
+                wins.Append("line=").Append(line.lineId)
+                    .Append(", condition=").Append(string.IsNullOrEmpty(line.condition) ? $"symbol:{line.symbolId}" : line.condition)
+                    .Append(", win=").Append(line.winAmount.ToString("0.00"));
+            }
+        }
+
+        double totalWin = result.totalWin;
+        string backendBalance = result.hasAuthoritativePlayerBalance
+            ? result.playerData.balance.ToString("0.00")
+            : "not supplied";
+        Debug.Log($"[Gold777 Result] matrix={matrix} | wins={wins} | totalWin={totalWin:0.00} | backendBalance={backendBalance}");
     }
 
     private void ProcessSpinResult()
     {
-        playerData = lastResult.playerData;
-
         uiManager.OnSpinCompleted(lastResult);
 
         lastResult = null;
@@ -379,14 +561,6 @@ public class GameManager : MonoBehaviour
     internal void SetSpinSpeed(SpinSpeed speed)
     {
         currentSpinSpeed = speed;
-
-        if (currentState == GameState.Stopping && speed == SpinSpeed.QuickSpin)
-        {
-            if (slotView != null && lastResult != null && lastResult.resultMatrix != null)
-            {
-                slotView.QuickStop(lastResult.resultMatrix, OnReelsStoppedComplete);
-            }
-        }
     }
 
     #endregion
@@ -430,10 +604,19 @@ public class GameManager : MonoBehaviour
 
     internal void OnDisconnected()
     {
+        bool interruptedSpin = IsSpinning();
         if (spinCoroutine != null)
         {
             StopCoroutine(spinCoroutine);
             spinCoroutine = null;
+        }
+
+        gold777ReelController?.CancelSpin();
+
+        if (interruptedSpin)
+        {
+            awaitingAuthoritativeBalanceReconciliation = true;
+            Debug.LogWarning("[Gold777 Balance] Connection lost during a spin; new wagers are blocked until an authoritative balance update is received.", this);
         }
 
         if (isAutoPlaying)
@@ -442,6 +625,50 @@ public class GameManager : MonoBehaviour
         }
 
         currentState = GameState.Idle;
+    }
+
+    internal void OnAuthoritativeBalanceSync(double balance)
+    {
+        if (playerData == null) return;
+
+        balanceSyncVersion++;
+        playerData.balance = balance;
+        if (awaitingAuthoritativeBalanceReconciliation)
+        {
+            awaitingAuthoritativeBalanceReconciliation = false;
+            Debug.Log("[Gold777 Balance] Authoritative balance reconciliation received; wagering is available again.", this);
+        }
+        uiManager.UpdateBalanceDisplay();
+        Debug.Log($"[Gold777 Balance] Balance sync | balance={balance:0.00} | syncVersion={balanceSyncVersion}");
+    }
+
+    internal void OnSpinRequestFailed(string reason, bool rejectedByBackend)
+    {
+        if (currentState != GameState.Spinning && currentState != GameState.Stopping) return;
+
+        if (rejectedByBackend && balanceSyncVersion == balanceSyncVersionAtSpinStart)
+        {
+            playerData.balance = balanceBeforeSpin;
+        }
+
+        bool authoritativeBalanceArrived = balanceSyncVersion > balanceSyncVersionAtSpinStart;
+        if (!rejectedByBackend && !authoritativeBalanceArrived)
+        {
+            awaitingAuthoritativeBalanceReconciliation = true;
+        }
+
+        if (spinCoroutine != null)
+        {
+            StopCoroutine(spinCoroutine);
+            spinCoroutine = null;
+        }
+
+        gold777ReelController?.CancelSpin();
+        lastResult = null;
+        currentState = GameState.Idle;
+        uiManager.OnSpinCompleted();
+        if (popupManager != null) popupManager.ShowServerError(reason);
+        Debug.LogWarning($"[Gold777 Balance] Spin aborted | rejected={rejectedByBackend} | reason={reason} | displayed={playerData.balance:0.00}", this);
     }
 
     internal void ExitGame()
@@ -456,13 +683,57 @@ public class GameManager : MonoBehaviour
 
     internal double GetTotalPay()
     {
-        double divisor = (gameConfig != null && gameConfig.paylineCount > 0) ? gameConfig.paylineCount : 25;
-        return currentBetAmount * divisor;
+        // Gold 777 receives backend bet values as the total stake across all paylines.
+        return currentBetAmount;
     }
 
     internal bool IsSpinning()
     {
         return currentState == GameState.Spinning || currentState == GameState.Stopping;
+    }
+
+    private void SettleSpinBalance(SpinResult result, double winAmount)
+    {
+        if (spinSettlementApplied || result == null) return;
+
+        bool newerBalanceSyncExists = balanceSyncVersion > balanceSyncVersionAtSpinResult;
+        bool balanceSyncOccurredDuringSpin = balanceSyncVersion > balanceSyncVersionAtSpinStart;
+
+        if (result.hasAuthoritativePlayerBalance && !newerBalanceSyncExists)
+        {
+            playerData.balance = result.playerData.balance;
+        }
+        else if (!result.hasAuthoritativePlayerBalance && !balanceSyncOccurredDuringSpin)
+        {
+            // The stake was already optimistically deducted once at spin start.
+            // Only the backend-reported win is added here, once, when no authoritative
+            // balance event has superseded this transaction.
+            playerData.balance = balanceBeforeSpin - pendingSpinStake + winAmount;
+        }
+
+        spinSettlementApplied = true;
+        Debug.Log($"[Gold777 Balance] Spin settled | win={winAmount:0.00} | displayed={playerData.balance:0.00} | authoritativeResult={result.hasAuthoritativePlayerBalance} | newerSync={newerBalanceSyncExists}");
+    }
+
+    private void HandleSpinResponseTimeout()
+    {
+        if (isAutoPlaying) StopAutoPlay();
+        OnSpinRequestFailed("The spin result timed out. Waiting for an authoritative balance update before another wager.", false);
+    }
+
+    private static bool HasValidGold777Matrix(List<List<int>> matrix)
+    {
+        if (matrix == null || matrix.Count != 3) return false;
+        for (int reelIndex = 0; reelIndex < matrix.Count; reelIndex++)
+        {
+            if (matrix[reelIndex] == null || matrix[reelIndex].Count != 3) return false;
+            for (int rowIndex = 0; rowIndex < matrix[reelIndex].Count; rowIndex++)
+            {
+                if (matrix[reelIndex][rowIndex] < 0 || matrix[reelIndex][rowIndex] > 6) return false;
+            }
+        }
+
+        return true;
     }
 
     #endregion

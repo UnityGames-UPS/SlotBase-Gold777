@@ -1,0 +1,23 @@
+# Unity generated
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+MemoryCaptures/
+
+# Unity-generated IDE/project files
+*.csproj
+*.sln
+*.slnx
+*.user
+*.suo
+*.pidb
+*.booproj
+*.svd
+*.pdb
+.vs/
+.idea/
+
+# Raw Gold 777 editable source art; imported/exported assets remain trackable.
+/Assets/SL-GOLD777/source files/
