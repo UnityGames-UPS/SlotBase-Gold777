@@ -16,6 +16,9 @@ public class GameManager : MonoBehaviour
     [Header("Gold 777 Lady")]
     [SerializeField] private Gold777LadyAnimationController gold777LadyAnimationController;
 
+    [Header("Gold 777 Treasure Chest")]
+    [SerializeField] private TreasureChestController treasureChestController;
+
     [Header("Spin Settings")]
     [SerializeField] private float normalSpinDuration = 1.5f;
     [SerializeField] private float turboSpinDuration = 2.0f;
@@ -117,6 +120,7 @@ public class GameManager : MonoBehaviour
         currentState = GameState.Idle;
 
         gold777LadyAnimationController?.PlayIdle();
+        treasureChestController?.InitializeIdleClosed();
 
         uiManager.OnGameInitialized();
     }
@@ -270,6 +274,8 @@ public class GameManager : MonoBehaviour
             return;
         }
 
+        treasureChestController?.OnAcceptedSpin();
+
         // Every accepted manual or autoplay spin returns the Lady to her idle loop.
         gold777LadyAnimationController?.PlayIdle();
 
@@ -341,6 +347,7 @@ public class GameManager : MonoBehaviour
 
         Debug.LogError("[Gold777 Reel] Backend result did not contain a valid 3x3 Gold 777 matrix.", this);
         gold777ReelController.CancelSpin();
+        treasureChestController?.CancelAndReturnToIdle();
         spinCoroutine = null;
         currentState = GameState.Idle;
         uiManager.OnSpinCompleted();
@@ -358,6 +365,8 @@ public class GameManager : MonoBehaviour
 
         uiManager.OnSpinStopping(lastResult);
         currentState = GameState.Idle;
+
+        treasureChestController?.OnReelsStopped(HasConfirmedGold777WinningPayline(lastResult));
 
         int winLineCount = lastResult?.winLines?.Count ?? 0;
         Debug.Log($"[Gold777 WinAnimation] Reels stopped; forwarding {winLineCount} backend winning paylines to presentation.", this);
@@ -664,6 +673,7 @@ public class GameManager : MonoBehaviour
         }
 
         gold777ReelController?.CancelSpin();
+        treasureChestController?.CancelAndReturnToIdle();
         lastResult = null;
         currentState = GameState.Idle;
         uiManager.OnSpinCompleted();
@@ -734,6 +744,55 @@ public class GameManager : MonoBehaviour
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Mirrors Gold777ReelController's horizontal-row validation solely for chest triggering.
+    /// The backend remains authoritative; this does not calculate a win from reel symbols.
+    /// </summary>
+    private static bool HasConfirmedGold777WinningPayline(SpinResult result)
+    {
+        if (result?.winLines == null) return false;
+
+        for (int index = 0; index < result.winLines.Count; index++)
+        {
+            if (TryGetConfirmedGold777WinningRow(result.winLines[index], out _))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool TryGetConfirmedGold777WinningRow(WinLine winLine, out int rowIndex)
+    {
+        const int paylineCount = 3;
+
+        rowIndex = -1;
+        if (winLine == null) return false;
+
+        if (winLine.positions != null && winLine.positions.Count > 0)
+        {
+            int candidate = winLine.positions[0] / paylineCount;
+            bool horizontal = candidate >= 0 && candidate < paylineCount;
+            for (int index = 1; index < winLine.positions.Count && horizontal; index++)
+            {
+                horizontal = winLine.positions[index] / paylineCount == candidate;
+            }
+
+            if (horizontal)
+            {
+                rowIndex = candidate;
+                return true;
+            }
+        }
+
+        if (winLine.lineId >= 0 && winLine.lineId < paylineCount)
+        {
+            rowIndex = winLine.lineId;
+            return true;
+        }
+
+        return false;
     }
 
     #endregion

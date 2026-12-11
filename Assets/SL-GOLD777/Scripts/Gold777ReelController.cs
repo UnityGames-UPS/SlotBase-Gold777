@@ -42,6 +42,12 @@ public class Gold777ReelController : MonoBehaviour
         public int symbolId;
     }
 
+    private class WinningRowPresentation
+    {
+        public int rowIndex;
+        public readonly List<WinLine> winningLines = new List<WinLine>();
+    }
+
     private class GlowTarget
     {
         public Image sourceImage;
@@ -71,6 +77,16 @@ public class Gold777ReelController : MonoBehaviour
         public readonly List<GlowTarget> sevenGlowTargets = new List<GlowTarget>();
     }
 
+    [Serializable]
+    private class WinningSymbolAnimationDefinition
+    {
+        [Tooltip("Official Gold 777 backend symbol ID.")]
+        public int symbolId;
+        public string symbolName;
+        public Sprite[] frames;
+        [Min(1f)] public float framesPerSecond = 30f;
+    }
+
     [Header("Gold 777 Reel References")]
     [SerializeField] private ReelBinding[] reels = new ReelBinding[Gold777PaylineCount];
 
@@ -83,6 +99,18 @@ public class Gold777ReelController : MonoBehaviour
     [SerializeField, Tooltip("Zero derives the cell height from one third of the assigned viewport height.")]
     private float symbolCellHeight = 0f;
 
+    [Header("Winning Symbol Frame Animations")]
+    [SerializeField, Tooltip("Assign frames in numeric order. Empty frame arrays preserve the current static symbol presentation.")]
+    private WinningSymbolAnimationDefinition[] winningSymbolAnimations =
+    {
+        new WinningSymbolAnimationDefinition { symbolId = 1, symbolName = "Pink Seven" },
+        new WinningSymbolAnimationDefinition { symbolId = 2, symbolName = "Green Seven" },
+        new WinningSymbolAnimationDefinition { symbolId = 3, symbolName = "Blue Seven" },
+        new WinningSymbolAnimationDefinition { symbolId = 6, symbolName = "Single BAR" },
+        new WinningSymbolAnimationDefinition { symbolId = 5, symbolName = "Double BAR" },
+        new WinningSymbolAnimationDefinition { symbolId = 4, symbolName = "Triple BAR" }
+    };
+
     [Header("Winning Presentation")]
     [SerializeField, Tooltip("Existing horizontal strike-line Image. Keep it behind the reel artwork in the Canvas hierarchy.")]
     private Image winningStrikeLine;
@@ -92,6 +120,10 @@ public class Gold777ReelController : MonoBehaviour
     private TMP_Text[] paylineBetAmountTexts = new TMP_Text[Gold777PaylineCount];
     [SerializeField, Min(1f)] private float winningScale = 1.15f;
     [SerializeField, Min(0.05f)] private float winningPulseDuration = 0.5f;
+    [SerializeField, Min(0f), Tooltip("Static simultaneous display time used when two or more distinct horizontal paylines win.")]
+    private float initialSimultaneousWinLinesDuration = 2f;
+    [SerializeField, Min(0f), Tooltip("Static interval between complete cycles when exactly one horizontal winning row is active.")]
+    private float singleWinningRowCyclePause = 0.5f;
     [SerializeField, Range(0f, 1f)] private float glowIntensity = 0.85f;
     [SerializeField] private Color glowColor = new Color(1f, 0.8431373f, 0f, 1f);
     [SerializeField, Range(0.25f, 6f), Tooltip("UI-outline distance in local canvas units.")]
@@ -139,6 +171,10 @@ private float sevenGlowScale = 1.12f;
     private readonly Dictionary<Transform, Vector3> originalLetterScales = new Dictionary<Transform, Vector3>();
     private readonly Dictionary<Image, Image> sevenGlowImages = new Dictionary<Image, Image>();
     private readonly Dictionary<RectMask2D, bool> originalWinningMaskStates = new Dictionary<RectMask2D, bool>();
+    private readonly Dictionary<int, Image> strikeLinesByRow = new Dictionary<int, Image>();
+    private readonly HashSet<Image> runtimeStrikeLineClones = new HashSet<Image>();
+    private readonly Dictionary<GameObject, Gold777WinningSymbolSpriteAnimator> winningSymbolAnimators = new Dictionary<GameObject, Gold777WinningSymbolSpriteAnimator>();
+    private readonly HashSet<Gold777WinningSymbolSpriteAnimator> activeWinningSymbolAnimators = new HashSet<Gold777WinningSymbolSpriteAnimator>();
     private Coroutine stopRoutine;
     private Coroutine winningAnimationRoutine;
     private Sequence winningLineSequence;
@@ -244,69 +280,44 @@ private float sevenGlowScale = 1.12f;
         RestoreWinningCellMasks();
         RestoreGlowTargets();
         RestorePaylineTextOpacity();
-        if (winningStrikeLine != null) winningStrikeLine.gameObject.SetActive(false);
+        StopWinningSymbolFrameAnimations();
+        HideAllStrikeLines();
     }
-
-    // private IEnumerator PlayWinningLinesLoop(List<WinLine> winningLines)
-    // {
-    //     while (true)
-    //     {
-    //         for (int index = 0; index < winningLines.Count; index++)
-    //         {
-    //             if (!TryGetWinningRow(winningLines[index], out int rowIndex)) continue;
-    //             yield return PlayWinningLine(rowIndex);
-    //         }
-    //     }
-    // }
     private IEnumerator PlayWinningLinesLoop(List<WinLine> winningLines)
 {
-    int pulseCount = winningLines.Count == 1 ? singleLinePulseCount : 1;
+    List<WinningRowPresentation> rowPresentations = BuildWinningRowPresentations(winningLines);
+    if (rowPresentations.Count == 0)
+        yield break;
+
+    int pulseCount = rowPresentations.Count == 1 ? singleLinePulseCount : 1;
+
+    if (rowPresentations.Count > 1)
+    {
+        // The initial display is deliberately static. Symbol frame playback and
+        // row DOTween effects begin only once alternating presentation starts.
+        for (int index = 0; index < rowPresentations.Count; index++)
+            ShowStrikeLineStatic(rowPresentations[index].rowIndex);
+
+        RaiseFirstWinningLinePresented();
+
+        if (initialSimultaneousWinLinesDuration > 0f)
+            yield return new WaitForSeconds(initialSimultaneousWinLinesDuration);
+    }
 
     while (true)
     {
-        for (int index = 0; index < winningLines.Count; index++)
+        for (int index = 0; index < rowPresentations.Count; index++)
         {
-            if (!TryGetWinningRow(winningLines[index], out int rowIndex)) continue;
-            yield return PlayWinningLine(rowIndex, pulseCount);
+            yield return PlayWinningLine(rowPresentations[index], pulseCount);
+
+            // Only a single repeating row receives a deliberate static interval.
+            // Multi-row presentation advances immediately after the active row ends.
+            if (rowPresentations.Count == 1 && singleWinningRowCyclePause > 0f)
+                yield return new WaitForSeconds(singleWinningRowCyclePause);
         }
     }
 }
-
-    // private IEnumerator PlayWinningLine(int rowIndex)
-    // {
-    //     ShowStrikeLine(rowIndex);
-    //     TMP_Text paylineText = GetPaylineText(rowIndex);
-    //     var winningCells = new List<RuntimeCell>();
-    //     for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
-    //     {
-    //         RuntimeCell cell = GetVisibleCell(reels[reelIndex], rowIndex);
-    //         if (cell != null) winningCells.Add(cell);
-    //     }
-
-    //     // Seven artwork fills its runtime cell exactly. Its own cell mask would clip every
-    //     // outward Outline pixel, so suspend only that winning cell's mask for this pulse.
-    //     PrepareWinningCellMasks(winningCells);
-
-    //     float halfDuration = winningPulseDuration * 0.5f;
-    //     winningLineSequence = DOTween.Sequence();
-    //     bool hasCompositePulse = InsertWinningCompositePulse(winningLineSequence, winningCells, halfDuration);
-    //     if (!hasCompositePulse)
-    //     {
-    //         winningLineSequence.AppendInterval(winningPulseDuration);
-    //     }
-
-    //     InsertPaylineTextPulse(winningLineSequence, paylineText, halfDuration);
-    //     InsertBarLetterPulses(winningLineSequence, winningCells);
-
-    //     yield return winningLineSequence.WaitForCompletion();
-    //     winningLineSequence = null;
-
-    //     RestoreCells(winningCells);
-    //     RestoreWinningCellMasks();
-    //     RestoreGlowTargets();
-    //     RestorePaylineTextOpacity(paylineText);
-    //     if (winningStrikeLine != null) winningStrikeLine.gameObject.SetActive(false);
-    // }
+    
 private void ExpandViewportMasks()
 {
     for (int i = 0; i < reels.Length; i++)
@@ -319,8 +330,9 @@ private void ExpandViewportMasks()
         mask.padding = new Vector4(-winningViewportHorizontalPadding, 0f, -winningViewportHorizontalPadding, 0f);
     }
 }
-    private IEnumerator PlayWinningLine(int rowIndex, int pulseCount)
+private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int pulseCount)
 {
+    int rowIndex = rowPresentation.rowIndex;
     ShowStrikeLine(rowIndex);
     RaiseFirstWinningLinePresented();
     TMP_Text paylineText = GetPaylineText(rowIndex);
@@ -333,6 +345,8 @@ private void ExpandViewportMasks()
 
     PrepareWinningCellMasks(winningCells);
     ExpandViewportMasks();
+    List<Gold777WinningSymbolSpriteAnimator> symbolFrameAnimations =
+        StartWinningSymbolFrameAnimations(rowPresentation.winningLines, rowIndex);
 
     float halfDuration = winningPulseDuration * 0.5f;
     for (int pulse = 0; pulse < pulseCount; pulse++)
@@ -351,10 +365,36 @@ private void ExpandViewportMasks()
         RestoreGlowTargets();
     }
 
+    while (AreAnySymbolFrameAnimationsPlaying(symbolFrameAnimations))
+        yield return null;
+
     RestoreWinningCellMasks();
     RestorePaylineTextOpacity(paylineText);
-    if (winningStrikeLine != null) winningStrikeLine.gameObject.SetActive(false);
 }
+
+    private List<WinningRowPresentation> BuildWinningRowPresentations(List<WinLine> winningLines)
+    {
+        var presentations = new List<WinningRowPresentation>();
+        var rows = new Dictionary<int, WinningRowPresentation>();
+        if (winningLines == null) return presentations;
+
+        for (int index = 0; index < winningLines.Count; index++)
+        {
+            WinLine winningLine = winningLines[index];
+            if (!TryGetWinningRow(winningLine, out int rowIndex)) continue;
+
+            if (!rows.TryGetValue(rowIndex, out WinningRowPresentation presentation))
+            {
+                presentation = new WinningRowPresentation { rowIndex = rowIndex };
+                rows.Add(rowIndex, presentation);
+                presentations.Add(presentation);
+            }
+
+            presentation.winningLines.Add(winningLine);
+        }
+
+        return presentations;
+    }
 
     private void RaiseFirstWinningLinePresented()
     {
@@ -363,57 +403,6 @@ private void ExpandViewportMasks()
         firstWinningLinePresentationRaised = true;
         FirstWinningLinePresented?.Invoke();
     }
-
-    /// <summary>
-    /// Inserts the complete symbol pulse on one shared timeline. In particular, a Double/Triple BAR
-    /// uses its composite root, so every BAR block and its background scales at precisely the same time.
-    /// </summary>
-    // private bool InsertWinningCompositePulse(Sequence sequence, List<RuntimeCell> winningCells, float halfDuration)
-    // {
-    //     var compositeRoots = new List<CompositeScaleTarget>();
-    //     for (int index = 0; index < winningCells.Count; index++)
-    //     {
-    //         RuntimeCell cell = winningCells[index];
-    //         if (!TryGetActiveVisual(cell, out GameObject visual, out Vector3 originalScale)) continue;
-    //         var compositeTarget = new CompositeScaleTarget
-    //         {
-    //             root = visual.transform,
-    //             originalScale = originalScale,
-    //         };
-
-    //         // BAR letters receive B -> A -> R below. Seven artwork glows with its root.
-    //         if (cell.symbolId >= 1 && cell.symbolId <= 3)
-    //         {
-    //             List<Image> glowImages = GetGlowImages(visual, cell.symbolId);
-    //             for (int imageIndex = 0; imageIndex < glowImages.Count; imageIndex++)
-    //             {
-    //                 GlowTarget target = GetOrCreateGlowTarget(glowImages[imageIndex], useSevenAlphaHalo: true);
-    //                 if (target != null) compositeTarget.sevenGlowTargets.Add(target);
-    //             }
-    //         }
-    //         compositeRoots.Add(compositeTarget);
-    //     }
-
-    //     if (compositeRoots.Count == 0) return false;
-
-    //     // One tween updates every winning root in the same callback. This guarantees all
-    //     // symbols and every child block of Double/Triple BAR share an identical frame,
-    //     // duration and easing for grow and shrink.
-    //     sequence.Insert(0f, DOTween.To(
-    //         () => 0f,
-    //         progress => ApplyCompositeScaleProgress(compositeRoots, progress),
-    //         1f,
-    //         halfDuration).SetEase(Ease.OutQuad));
-    //     sequence.InsertCallback(0f, () => LogSevenGlowDiagnostics("start", compositeRoots));
-    //     sequence.InsertCallback(halfDuration, () => LogSevenGlowDiagnostics("peak", compositeRoots));
-    //     sequence.Insert(halfDuration, DOTween.To(
-    //         () => 1f,
-    //         progress => ApplyCompositeScaleProgress(compositeRoots, progress),
-    //         0f,
-    //         halfDuration).SetEase(Ease.InQuad));
-    //     sequence.InsertCallback(winningPulseDuration, () => LogSevenGlowDiagnostics("end", compositeRoots));
-    //     return true;
-    // }
 
     private static bool IsFrameName(string lowerName)
 {
@@ -443,6 +432,7 @@ private bool InsertWinningCompositePulse(Sequence sequence, List<RuntimeCell> wi
     for (int index = 0; index < winningCells.Count; index++)
     {
         RuntimeCell cell = winningCells[index];
+        if (HasAssignedWinningSymbolAnimation(cell.symbolId)) continue;
         if (!TryGetActiveVisual(cell, out GameObject visual, out Vector3 originalScale)) continue;
         var compositeTarget = new CompositeScaleTarget
         {
@@ -487,54 +477,42 @@ private bool InsertWinningCompositePulse(Sequence sequence, List<RuntimeCell> wi
 
     if (compositeRoots.Count == 0) return false;
 
-    // One tween updates every winning root in the same callback, so every symbol and every
-    // child block of Double/Triple BAR share an identical frame, duration and easing.
+    // Target every visible artwork root directly. This keeps the Seven and every BAR
+    // composite on the same timeline without relying on the glow update callback to
+    // apply their transform scale.
+    for (int index = 0; index < compositeRoots.Count; index++)
+    {
+        CompositeScaleTarget target = compositeRoots[index];
+        if (target.root == null) continue;
+
+        sequence.Insert(0f, target.root.DOScale(target.originalScale * winningScale, halfDuration).SetEase(Ease.OutQuad));
+        sequence.Insert(halfDuration, target.root.DOScale(target.originalScale, halfDuration).SetEase(Ease.InQuad));
+    }
+
+    // Preserve the existing glow alpha lifecycle on the same normalized grow/shrink
+    // progress, but do not let it own the artwork transforms.
     sequence.Insert(0f, DOTween.To(
         () => 0f,
-        progress => ApplyCompositeScaleProgress(compositeRoots, progress),
+        progress => ApplyCompositeGlowProgress(compositeRoots, progress),
         1f,
         halfDuration).SetEase(Ease.OutQuad));
     sequence.InsertCallback(0f, () => LogSevenGlowDiagnostics("start", compositeRoots));
     sequence.InsertCallback(halfDuration, () => LogSevenGlowDiagnostics("peak", compositeRoots));
     sequence.Insert(halfDuration, DOTween.To(
         () => 1f,
-        progress => ApplyCompositeScaleProgress(compositeRoots, progress),
+        progress => ApplyCompositeGlowProgress(compositeRoots, progress),
         0f,
         halfDuration).SetEase(Ease.InQuad));
     sequence.InsertCallback(winningPulseDuration, () => LogSevenGlowDiagnostics("end", compositeRoots));
     return true;
 }
 
-    // private void ApplyCompositeScaleProgress(List<CompositeScaleTarget> compositeRoots, float progress)
-    // {
-    //     float clampedProgress = Mathf.Clamp01(progress);
-    //     for (int index = 0; index < compositeRoots.Count; index++)
-    //     {
-    //         CompositeScaleTarget compositeTarget = compositeRoots[index];
-    //         Transform root = compositeTarget.root;
-    //         if (root == null) continue;
-    //         Vector3 originalScale = compositeTarget.originalScale;
-    //         root.localScale = Vector3.LerpUnclamped(originalScale, originalScale * winningScale, clampedProgress);
-
-    //         // Seven alpha now shares the exact normalized scale progress. BAR letters
-    //         // keep their independent B -> A -> R glow timeline below.
-    //         for (int glowIndex = 0; glowIndex < compositeTarget.sevenGlowTargets.Count; glowIndex++)
-    //         {
-    //             ApplyConfiguredGlow(compositeTarget.sevenGlowTargets[glowIndex], clampedProgress * glowIntensity);
-    //         }
-    //     }
-    // }
-    private void ApplyCompositeScaleProgress(List<CompositeScaleTarget> compositeRoots, float progress)
+    private void ApplyCompositeGlowProgress(List<CompositeScaleTarget> compositeRoots, float progress)
 {
     float clampedProgress = Mathf.Clamp01(progress);
     for (int index = 0; index < compositeRoots.Count; index++)
     {
         CompositeScaleTarget compositeTarget = compositeRoots[index];
-        Transform root = compositeTarget.root;
-        if (root == null) continue;
-        Vector3 originalScale = compositeTarget.originalScale;
-        root.localScale = Vector3.LerpUnclamped(originalScale, originalScale * winningScale, clampedProgress);
-
         // NEW: drive the single gold glow copy behind a seven.
         if (compositeTarget.sevenSource != null
             && sevenGlowImages.TryGetValue(compositeTarget.sevenSource, out Image sevenGlow)
@@ -590,28 +568,7 @@ private bool InsertWinningCompositePulse(Sequence sequence, List<RuntimeCell> wi
         return images;
     }
 
-    // private void PrepareWinningCellMasks(List<RuntimeCell> winningCells)
-    // {
-    //     for (int index = 0; index < winningCells.Count; index++)
-    //     {
-    //         RuntimeCell cell = winningCells[index];
-    //         if (cell == null || cell.symbolId < 1 || cell.symbolId > 3) continue;
 
-    //         RectMask2D mask = cell.rectTransform.GetComponent<RectMask2D>();
-    //         if (mask == null) continue;
-    //         if (!originalWinningMaskStates.ContainsKey(mask)) originalWinningMaskStates.Add(mask, mask.enabled);
-    //         mask.enabled = false;
-    //     }
-    // }
-
-    // private void RestoreWinningCellMasks()
-    // {
-    //     foreach (KeyValuePair<RectMask2D, bool> maskState in originalWinningMaskStates)
-    //     {
-    //         if (maskState.Key != null) maskState.Key.enabled = maskState.Value;
-    //     }
-    //     originalWinningMaskStates.Clear();
-    // }
     private void PrepareWinningCellMasks(List<RuntimeCell> winningCells)
 {
     for (int index = 0; index < winningCells.Count; index++)
@@ -637,49 +594,13 @@ private void RestoreWinningCellMasks()
         if (p.Key != null) p.Key.padding = p.Value;
     originalViewportPadding.Clear();
 }
-
-    // private void InsertBarLetterPulses(Sequence sequence, List<RuntimeCell> winningCells)
-    // {
-    //     var letterGroups = new List<Image>[] { new List<Image>(), new List<Image>(), new List<Image>() };
-    //     for (int cellIndex = 0; cellIndex < winningCells.Count; cellIndex++)
-    //     {
-    //         RuntimeCell cell = winningCells[cellIndex];
-    //         if (cell.symbolId < 4 || cell.symbolId > 6) continue;
-    //         if (!TryGetActiveVisual(cell, out GameObject visual, out _)) continue;
-
-    //         List<Image> letters = GetGlowImages(visual, cell.symbolId);
-    //         for (int letterIndex = 0; letterIndex < letters.Count; letterIndex++)
-    //         {
-    //             letterGroups[letterIndex % 3].Add(letters[letterIndex]);
-    //         }
-    //     }
-
-    //     float letterHalfDuration = winningPulseDuration / 6f;
-    //     for (int groupIndex = 0; groupIndex < letterGroups.Length; groupIndex++)
-    //     {
-    //         float startTime = groupIndex * letterHalfDuration * 2f;
-    //         for (int imageIndex = 0; imageIndex < letterGroups[groupIndex].Count; imageIndex++)
-    //         {
-    //             Image letter = letterGroups[groupIndex][imageIndex];
-    //             Transform letterTransform = letter.transform;
-    //             if (!originalLetterScales.ContainsKey(letterTransform)) originalLetterScales.Add(letterTransform, letterTransform.localScale);
-    //             Vector3 originalScale = originalLetterScales[letterTransform];
-    //             GlowTarget glowTarget = GetOrCreateGlowTarget(letter);
-
-    //             sequence.Insert(startTime, letterTransform.DOScale(originalScale * barLetterScale, letterHalfDuration).SetEase(Ease.OutQuad));
-    //             InsertGlow(sequence, glowTarget, glowIntensity, startTime, letterHalfDuration);
-    //             sequence.Insert(startTime + letterHalfDuration, letterTransform.DOScale(originalScale, letterHalfDuration).SetEase(Ease.InQuad));
-    //             InsertGlow(sequence, glowTarget, 0f, startTime + letterHalfDuration, letterHalfDuration);
-    //         }
-    //     }
-    // }
     private void InsertBarLetterPulses(Sequence sequence, List<RuntimeCell> winningCells)
 {
     var letterGroups = new List<Image>[] { new List<Image>(), new List<Image>(), new List<Image>() };
     for (int cellIndex = 0; cellIndex < winningCells.Count; cellIndex++)
     {
         RuntimeCell cell = winningCells[cellIndex];
-        if (cell.symbolId < 4 || cell.symbolId > 6) continue;
+        if (cell.symbolId < 4 || cell.symbolId > 6 || HasAssignedWinningSymbolAnimation(cell.symbolId)) continue;
         if (!TryGetActiveVisual(cell, out GameObject visual, out _)) continue;
 
         List<Image> letters = GetGlowImages(visual, cell.symbolId);
@@ -816,55 +737,11 @@ private void RestoreWinningCellMasks()
             return;
         }
 
-        // target.sevenOuterHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenOuterHalo", sevenOuterHaloScale, out target.sevenOuterMaterial);
-        // target.sevenInnerHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenInnerHalo", sevenInnerHaloScale, out target.sevenInnerMaterial);
-
         target.sevenOuterHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenOuterHalo", 0.045f, out target.sevenOuterMaterial);
 target.sevenInnerHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenInnerHalo", 0.018f, out target.sevenInnerMaterial);
         target.usesSevenAlphaHalo = target.sevenInnerHalo != null && target.sevenOuterHalo != null;
     }
 
-    // private Image CreateSevenHaloImage(Image source, Shader shader, string suffix, float scale, out Material material)
-    // {
-    //     material = null;
-    //     if (source == null || source.sprite == null || shader == null) return null;
-
-    //     var haloObject = new GameObject(source.name + suffix, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    //     haloObject.hideFlags = HideFlags.DontSave;
-    //     haloObject.layer = source.gameObject.layer;
-
-    //     RectTransform sourceRect = source.rectTransform;
-    //     RectTransform haloRect = haloObject.GetComponent<RectTransform>();
-    //     haloRect.SetParent(sourceRect.parent, false);
-    //     haloRect.anchorMin = sourceRect.anchorMin;
-    //     haloRect.anchorMax = sourceRect.anchorMax;
-    //     haloRect.pivot = sourceRect.pivot;
-    //     haloRect.anchoredPosition = sourceRect.anchoredPosition;
-    //     haloRect.sizeDelta = sourceRect.sizeDelta;
-    //     haloRect.localRotation = sourceRect.localRotation;
-    //     haloRect.localScale = sourceRect.localScale * scale;
-    //     // Earlier siblings render behind the unchanged Seven artwork.
-    //     haloRect.SetSiblingIndex(sourceRect.GetSiblingIndex());
-
-    //     Image halo = haloObject.GetComponent<Image>();
-    //     halo.sprite = source.sprite;
-    //     halo.type = source.type;
-    //     halo.preserveAspect = source.preserveAspect;
-    //     halo.fillCenter = source.fillCenter;
-    //     halo.fillMethod = source.fillMethod;
-    //     halo.fillAmount = source.fillAmount;
-    //     halo.fillClockwise = source.fillClockwise;
-    //     halo.fillOrigin = source.fillOrigin;
-    //     halo.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
-    //     halo.raycastTarget = false;
-    //     halo.maskable = source.maskable;
-    //     halo.color = Color.white;
-
-    //     material = new Material(shader) { hideFlags = HideFlags.DontSave };
-    //     material.SetTexture("_MainTex", source.sprite.texture);
-    //     halo.material = material;
-    //     return halo;
-    // }
     private Image CreateSevenHaloImage(Image source, Shader shader, string suffix, float edgeWidth, out Material material)
 {
     material = null;
@@ -913,48 +790,6 @@ target.sevenInnerHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold
         if (target.usesSevenAlphaHalo) return target.currentAlpha;
         return target.outline != null ? target.outline.effectColor.a : 0f;
     }
-
-    /// <summary>
-    /// Reapplies the configured gold hue and a scale-linked outline width on every tween update.
-    /// This prevents controller-created outlines from reverting to Unity's default outline after a loop.
-    /// </summary>
-    // private void ApplyConfiguredGlow(GlowTarget target, float alpha)
-    // {
-    //     if (target == null) return;
-
-    //     float clampedAlpha = Mathf.Clamp01(alpha);
-    //     if (target.usesSevenAlphaHalo)
-    //     {
-    //         target.currentAlpha = clampedAlpha;
-    //         if (target.outline != null)
-    //         {
-    //             // The alpha-only halo replaces colour-multiplying UI Outline for Sevens.
-    //             target.outline.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, 0f);
-    //             target.outline.enabled = false;
-    //         }
-
-    //         SyncSevenHalo(target.sevenInnerHalo, target.sourceImage, sevenInnerHaloScale);
-    //         SyncSevenHalo(target.sevenOuterHalo, target.sourceImage, sevenOuterHaloScale);
-    //         if (target.sevenInnerMaterial != null)
-    //         {
-    //             target.sevenInnerMaterial.SetColor("_GlowColor", new Color(1f, 0.98f, 0.72f, clampedAlpha));
-    //         }
-    //         if (target.sevenOuterMaterial != null)
-    //         {
-    //             target.sevenOuterMaterial.SetColor("_GlowColor", new Color(1f, 0.8431373f, 0f, clampedAlpha * 0.35f));
-    //         }
-    //         return;
-    //     }
-
-    //     if (target.outline == null) return;
-    //     target.outline.enabled = true;
-    //     target.outline.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, clampedAlpha);
-    //     // Outline draws offset copies of the source mesh. A deliberately small distance
-    //     // gives a precise boundary edge without producing recognizable duplicate letters.
-    //     float edgeDistance = Mathf.Clamp(glowOutlineDistance, 0.25f, 2f);
-    //     target.outline.effectDistance = new Vector2(edgeDistance, -edgeDistance);
-    //     target.sourceImage?.SetVerticesDirty();
-    // }
     private void ApplyConfiguredGlow(GlowTarget target, float alpha)
 {
     if (target == null) return;
@@ -1117,25 +952,77 @@ if (target.sevenOuterMaterial != null)
 
     private void ShowStrikeLine(int rowIndex)
     {
-        if (winningStrikeLine == null) return;
+        HideStrikeLinesExcept(rowIndex);
+        ShowStrikeLineStatic(rowIndex);
+    }
 
-        ConfigureStrikeLineLayer();
+    private void ShowStrikeLineStatic(int rowIndex)
+    {
+        Image strikeLine = GetOrCreateStrikeLine(rowIndex);
+        if (strikeLine == null) return;
+
+        ConfigureStrikeLineLayer(strikeLine);
 
         RuntimeCell rowCell = GetVisibleCell(reels[0], rowIndex);
         if (rowCell != null)
         {
-            Vector3 position = winningStrikeLine.rectTransform.position;
+            Vector3 position = strikeLine.rectTransform.position;
             position.y = rowCell.rectTransform.position.y;
-            winningStrikeLine.rectTransform.position = position;
+            strikeLine.rectTransform.position = position;
         }
-        winningStrikeLine.gameObject.SetActive(true);
+        strikeLine.gameObject.SetActive(true);
     }
 
-    private void ConfigureStrikeLineLayer()
+    private Image GetOrCreateStrikeLine(int rowIndex)
     {
-        if (winningStrikeLine == null) return;
+        if (winningStrikeLine == null) return null;
+        if (strikeLinesByRow.TryGetValue(rowIndex, out Image cached) && cached != null)
+            return cached;
 
-        RectTransform strikeRect = winningStrikeLine.rectTransform;
+        Image strikeLine;
+        if (strikeLinesByRow.Count == 0)
+        {
+            strikeLine = winningStrikeLine;
+        }
+        else
+        {
+            ConfigureStrikeLineLayer(winningStrikeLine);
+            strikeLine = Instantiate(winningStrikeLine, winningStrikeLine.transform.parent);
+            strikeLine.name = winningStrikeLine.name + "__Gold777WinningRow" + rowIndex;
+            strikeLine.gameObject.SetActive(false);
+            runtimeStrikeLineClones.Add(strikeLine);
+        }
+
+        strikeLinesByRow[rowIndex] = strikeLine;
+        return strikeLine;
+    }
+
+    private void HideStrikeLinesExcept(int rowIndex)
+    {
+        foreach (KeyValuePair<int, Image> pair in strikeLinesByRow)
+        {
+            if (pair.Key != rowIndex && pair.Value != null)
+                pair.Value.gameObject.SetActive(false);
+        }
+    }
+
+    private void HideAllStrikeLines()
+    {
+        if (winningStrikeLine != null)
+            winningStrikeLine.gameObject.SetActive(false);
+
+        foreach (Image strikeLine in strikeLinesByRow.Values)
+        {
+            if (strikeLine != null)
+                strikeLine.gameObject.SetActive(false);
+        }
+    }
+
+    private void ConfigureStrikeLineLayer(Image strikeLine)
+    {
+        if (strikeLine == null) return;
+
+        RectTransform strikeRect = strikeLine.rectTransform;
         RectTransform layerParent = strikeLineLayerParent;
         if (layerParent == null && reels != null && reels.Length > 0 && reels[0]?.viewport != null)
         {
@@ -1366,8 +1253,8 @@ if (target.sevenOuterMaterial != null)
         }
 
         initialized = true;
-        ConfigureStrikeLineLayer();
-        if (winningStrikeLine != null) winningStrikeLine.gameObject.SetActive(false);
+        ConfigureStrikeLineLayer(winningStrikeLine);
+        HideAllStrikeLines();
         return true;
     }
 
@@ -1469,12 +1356,183 @@ if (target.sevenOuterMaterial != null)
         return cell;
     }
 
+    private List<Gold777WinningSymbolSpriteAnimator> StartWinningSymbolFrameAnimations(IReadOnlyList<WinLine> winningLines, int activeRowIndex)
+    {
+        var startedAnimations = new List<Gold777WinningSymbolSpriteAnimator>();
+        if (winningLines == null || winningLines.Count == 0)
+            return startedAnimations;
+
+        var processedPositions = new HashSet<int>();
+        for (int lineIndex = 0; lineIndex < winningLines.Count; lineIndex++)
+        {
+            WinLine winningLine = winningLines[lineIndex];
+            if (winningLine == null || winningLine.positions == null) continue;
+
+            for (int index = 0; index < winningLine.positions.Count; index++)
+            {
+                int flatPosition = winningLine.positions[index];
+                int rowIndex = flatPosition / Gold777PaylineCount;
+                if (rowIndex != activeRowIndex || !processedPositions.Add(flatPosition)) continue;
+
+                int reelIndex = flatPosition % Gold777PaylineCount;
+                if (rowIndex < 0 || rowIndex >= Gold777PaylineCount || reelIndex < 0 || reelIndex >= reels.Length)
+                {
+                    Debug.LogWarning($"[Gold777 SymbolAnimation] Ignored invalid backend winning position {flatPosition}.", this);
+                    continue;
+                }
+
+                RuntimeCell cell = GetVisibleCell(reels[reelIndex], rowIndex);
+                if (cell == null || !TryGetWinningSymbolAnimation(cell.symbolId, out WinningSymbolAnimationDefinition definition))
+                    continue;
+                if (!TryGetActiveVisual(cell, out GameObject visual, out _))
+                    continue;
+
+                Gold777WinningSymbolSpriteAnimator animator = GetOrCreateWinningSymbolAnimator(visual);
+                if (animator == null || animator.IsPlaying)
+                    continue;
+
+                List<GameObject> animationTargets = GetWinningSymbolAnimationTargets(cell.symbolId, visual);
+                if (animationTargets.Count == 0)
+                {
+                    Debug.LogWarning($"[Gold777 SymbolAnimation] No BAR block targets found for symbol ID {cell.symbolId} on {visual.name}.", this);
+                    continue;
+                }
+
+                if (animator.PlayOnce(definition.frames, definition.framesPerSecond, animationTargets))
+                {
+                    activeWinningSymbolAnimators.Add(animator);
+                    startedAnimations.Add(animator);
+                }
+            }
+        }
+
+        return startedAnimations;
+    }
+
+    private bool TryGetWinningSymbolAnimation(int symbolId, out WinningSymbolAnimationDefinition definition)
+    {
+        definition = null;
+        if (winningSymbolAnimations == null) return false;
+
+        for (int index = 0; index < winningSymbolAnimations.Length; index++)
+        {
+            WinningSymbolAnimationDefinition candidate = winningSymbolAnimations[index];
+            if (candidate == null || candidate.symbolId != symbolId) continue;
+            if (candidate.frames == null || candidate.frames.Length == 0) return false;
+
+            definition = candidate;
+            return true;
+        }
+
+        return false;
+    }
+
+    private bool HasAssignedWinningSymbolAnimation(int symbolId)
+    {
+        return TryGetWinningSymbolAnimation(symbolId, out _);
+    }
+
+    private static List<GameObject> GetWinningSymbolAnimationTargets(int symbolId, GameObject visual)
+    {
+        var targets = new List<GameObject>();
+        if (visual == null) return targets;
+
+        if (symbolId == 6)
+        {
+            targets.Add(visual);
+            return targets;
+        }
+
+        if (symbolId != 4 && symbolId != 5)
+        {
+            targets.Add(visual);
+            return targets;
+        }
+
+        int expectedBlockCount = symbolId == 5 ? 2 : 3;
+        for (int index = 0; index < visual.transform.childCount; index++)
+        {
+            Transform child = visual.transform.GetChild(index);
+            if (child == null || child.name.IndexOf("__Gold777", StringComparison.OrdinalIgnoreCase) >= 0)
+                continue;
+
+            // Double/Triple BAR templates contain direct instances of Single_bar.prefab.
+            // Do not descend into Background_bar or the B/A/R letter Images.
+            if (!child.name.StartsWith("Single_bar", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            targets.Add(child.gameObject);
+        }
+
+        if (targets.Count != expectedBlockCount)
+            targets.Clear();
+
+        return targets;
+    }
+
+    private Gold777WinningSymbolSpriteAnimator GetOrCreateWinningSymbolAnimator(GameObject visual)
+    {
+        if (visual == null) return null;
+        if (winningSymbolAnimators.TryGetValue(visual, out Gold777WinningSymbolSpriteAnimator existing) && existing != null)
+            return existing;
+
+        if (visual.transform.parent == null) return null;
+
+        GameObject animatorObject = new GameObject(
+            visual.name + "__Gold777WinningFramesController",
+            typeof(RectTransform),
+            typeof(Gold777WinningSymbolSpriteAnimator));
+        animatorObject.transform.SetParent(visual.transform.parent, false);
+
+        Gold777WinningSymbolSpriteAnimator animator = animatorObject.GetComponent<Gold777WinningSymbolSpriteAnimator>();
+        winningSymbolAnimators[visual] = animator;
+        return animator;
+    }
+
+    private bool AreAnySymbolFrameAnimationsPlaying(List<Gold777WinningSymbolSpriteAnimator> animators)
+    {
+        bool anyPlaying = false;
+        if (animators == null) return false;
+
+        for (int index = animators.Count - 1; index >= 0; index--)
+        {
+            Gold777WinningSymbolSpriteAnimator animator = animators[index];
+            if (animator == null || !animator.IsPlaying)
+            {
+                activeWinningSymbolAnimators.Remove(animator);
+                continue;
+            }
+
+            anyPlaying = true;
+        }
+
+        return anyPlaying;
+    }
+
+    private void StopWinningSymbolFrameAnimations()
+    {
+        foreach (Gold777WinningSymbolSpriteAnimator animator in activeWinningSymbolAnimators)
+        {
+            if (animator != null) animator.StopAndRestore();
+        }
+        activeWinningSymbolAnimators.Clear();
+    }
+
+    private void StopWinningSymbolFrameAnimation(GameObject visual)
+    {
+        if (visual == null || !winningSymbolAnimators.TryGetValue(visual, out Gold777WinningSymbolSpriteAnimator animator)) return;
+
+        if (animator != null) animator.StopAndRestore();
+        activeWinningSymbolAnimators.Remove(animator);
+    }
+
     private void SetCellSymbol(RuntimeCell cell, int symbolId)
     {
         if (symbolId < BlankSymbolId || symbolId > 6) symbolId = BlankSymbolId;
 
         foreach (KeyValuePair<int, GameObject> visual in cell.visualsById)
         {
+            StopWinningSymbolFrameAnimation(visual.Value);
             // Blank is a complete cell with no visible artwork.
             visual.Value.SetActive(symbolId != BlankSymbolId && visual.Key == symbolId);
         }
@@ -1587,6 +1645,14 @@ if (target.sevenOuterMaterial != null)
     private void OnDestroy()
     {
         CleanupRuntimeState();
+        foreach (Image strikeLine in runtimeStrikeLineClones)
+        {
+            if (strikeLine != null)
+                Destroy(strikeLine.gameObject);
+        }
+
+        runtimeStrikeLineClones.Clear();
+        strikeLinesByRow.Clear();
     }
 
 }
