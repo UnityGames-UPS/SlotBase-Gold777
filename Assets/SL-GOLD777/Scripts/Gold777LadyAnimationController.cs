@@ -31,13 +31,13 @@ public sealed class Gold777LadyAnimationController : MonoBehaviour
     }
 
     /// <summary>Plays the Lady idle animation continuously, without restarting it when already active.</summary>
-    public void PlayIdle()
+    internal void PlayIdle()
     {
         PlayLoopingAnimation(IdleAnimationName);
     }
 
     /// <summary>Plays the Lady hair action continuously, without restarting an active hair-action loop.</summary>
-    public void PlayHairAction()
+    internal void PlayHairAction()
     {
         PlayLoopingAnimation(HairActionAnimationName);
     }

@@ -82,12 +82,12 @@ public class OrientationChange : MonoBehaviour
         ApplyMatch(Screen.width, Screen.height);
     }
 
-    public void DeviceCheck(string device)
+    private void DeviceCheck(string device)
     {
         DiviceCheck(device);
     }
 
-    public void DiviceCheck(string device)
+    private void DiviceCheck(string device)
     {
         Debug.Log($"[OrientationChange] Device detected: {device}");
         currentDevice = device;
@@ -96,7 +96,7 @@ public class OrientationChange : MonoBehaviour
         ApplyMatch(w, h);
     }
 
-    public bool IsMobileDevice()
+    private bool IsMobileDevice()
     {
         if (!string.IsNullOrEmpty(currentDevice))
         {
@@ -116,7 +116,7 @@ public class OrientationChange : MonoBehaviour
 #endif
     }
 
-    public void SwitchDisplay(string dimensions)
+    private void SwitchDisplay(string dimensions)
     {
         if (rotationRoutine != null) StopCoroutine(rotationRoutine);
         rotationRoutine = StartCoroutine(RotationCoroutine(dimensions));

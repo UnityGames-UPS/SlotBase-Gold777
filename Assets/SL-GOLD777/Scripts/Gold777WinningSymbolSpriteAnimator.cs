@@ -18,6 +18,7 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
     }
 
     private readonly Dictionary<GameObject, TargetBinding> bindings = new Dictionary<GameObject, TargetBinding>();
+    private readonly Vector3[] layoutWorldCorners = new Vector3[4];
     private Coroutine playbackRoutine;
 
     public bool IsPlaying => playbackRoutine != null;
@@ -43,7 +44,7 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
     /// Loops frames over every supplied static visual using a shared timer and index.
     /// Runtime overlays are siblings of the source visuals so hiding a source cannot hide an overlay.
     /// </summary>
-    public bool PlayLoop(Sprite[] frames, float framesPerSecond, IReadOnlyList<GameObject> staticVisuals)
+    internal bool PlayLoop(Sprite[] frames, float framesPerSecond, IReadOnlyList<GameObject> staticVisuals)
     {
         return BeginPlayback(frames, framesPerSecond, staticVisuals, true);
     }
@@ -52,12 +53,21 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
     /// Plays every assigned frame exactly once, then restores every original static visual.
     /// All targets in a composite BAR still share one frame timer and index.
     /// </summary>
-    public bool PlayOnce(Sprite[] frames, float framesPerSecond, IReadOnlyList<GameObject> staticVisuals)
+    internal bool PlayOnce(
+        Sprite[] frames,
+        float framesPerSecond,
+        IReadOnlyList<GameObject> staticVisuals,
+        bool useBackgroundBarBounds = false)
     {
-        return BeginPlayback(frames, framesPerSecond, staticVisuals, false);
+        return BeginPlayback(frames, framesPerSecond, staticVisuals, false, useBackgroundBarBounds);
     }
 
-    private bool BeginPlayback(Sprite[] frames, float framesPerSecond, IReadOnlyList<GameObject> staticVisuals, bool loop)
+    private bool BeginPlayback(
+        Sprite[] frames,
+        float framesPerSecond,
+        IReadOnlyList<GameObject> staticVisuals,
+        bool loop,
+        bool useBackgroundBarBounds = false)
     {
         if (frames == null || frames.Length == 0 || staticVisuals == null || staticVisuals.Count == 0)
             return false;
@@ -70,7 +80,7 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
             GameObject staticVisual = staticVisuals[index];
             if (staticVisual == null) continue;
 
-            TargetBinding binding = GetOrCreateBinding(staticVisual);
+            TargetBinding binding = GetOrCreateBinding(staticVisual, useBackgroundBarBounds);
             if (binding == null || binding.overlayImage == null) continue;
 
             binding.staticVisualWasActive = staticVisual.activeSelf;
@@ -91,7 +101,7 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
         return true;
     }
 
-    public void StopAndRestore()
+    internal void StopAndRestore()
     {
         if (playbackRoutine != null)
         {
@@ -167,10 +177,13 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
         }
     }
 
-    private TargetBinding GetOrCreateBinding(GameObject staticVisual)
+    private TargetBinding GetOrCreateBinding(GameObject staticVisual, bool useBackgroundBarBounds)
     {
         if (bindings.TryGetValue(staticVisual, out TargetBinding existing) && existing != null)
+        {
+            ConfigureOverlayLayout(staticVisual, existing.overlayImage != null ? existing.overlayImage.rectTransform : null, useBackgroundBarBounds);
             return existing;
+        }
 
         RectTransform sourceRect = staticVisual.GetComponent<RectTransform>();
         if (sourceRect == null || sourceRect.parent == null)
@@ -183,13 +196,7 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
             typeof(Image));
         RectTransform overlayRect = overlayObject.GetComponent<RectTransform>();
         overlayRect.SetParent(sourceRect.parent, false);
-        overlayRect.anchorMin = sourceRect.anchorMin;
-        overlayRect.anchorMax = sourceRect.anchorMax;
-        overlayRect.pivot = sourceRect.pivot;
-        overlayRect.sizeDelta = sourceRect.sizeDelta;
-        overlayRect.anchoredPosition = sourceRect.anchoredPosition;
-        overlayRect.localRotation = sourceRect.localRotation;
-        overlayRect.localScale = sourceRect.localScale;
+        ConfigureOverlayLayout(staticVisual, overlayRect, useBackgroundBarBounds);
         overlayRect.SetSiblingIndex(Mathf.Min(sourceRect.GetSiblingIndex() + 1, overlayRect.parent.childCount - 1));
 
         Image overlayImage = overlayObject.GetComponent<Image>();
@@ -205,6 +212,76 @@ public sealed class Gold777WinningSymbolSpriteAnimator : MonoBehaviour
         };
         bindings.Add(staticVisual, binding);
         return binding;
+    }
+
+    private void ConfigureOverlayLayout(GameObject staticVisual, RectTransform overlayRect, bool useBackgroundBarBounds)
+    {
+        if (staticVisual == null || overlayRect == null) return;
+
+        RectTransform sourceRect = staticVisual.GetComponent<RectTransform>();
+        if (sourceRect == null || overlayRect.parent == null) return;
+
+        RectTransform backgroundRect = null;
+        if (useBackgroundBarBounds)
+        {
+            Transform background = staticVisual.transform.Find("Background_bar");
+            backgroundRect = background as RectTransform;
+        }
+
+        if (backgroundRect == null)
+        {
+            CopyRootLayout(sourceRect, overlayRect);
+            return;
+        }
+
+        RectTransform overlayParent = overlayRect.parent as RectTransform;
+        if (overlayParent == null)
+        {
+            CopyRootLayout(sourceRect, overlayRect);
+            return;
+        }
+
+        backgroundRect.GetWorldCorners(layoutWorldCorners);
+        Vector3 bottomLeft = overlayParent.InverseTransformPoint(layoutWorldCorners[0]);
+        Vector3 topLeft = overlayParent.InverseTransformPoint(layoutWorldCorners[1]);
+        Vector3 topRight = overlayParent.InverseTransformPoint(layoutWorldCorners[2]);
+        Vector3 bottomRight = overlayParent.InverseTransformPoint(layoutWorldCorners[3]);
+
+        Vector3 center = (bottomLeft + topLeft + topRight + bottomRight) * 0.25f;
+        Vector2 size = new Vector2(
+            Vector3.Distance(bottomLeft, bottomRight),
+            Vector3.Distance(bottomLeft, topLeft));
+
+        // This layout path is requested only for the Triple BAR composite. Grow the
+        // runtime frame overlay around the Background_bar centre without changing
+        // any static BAR layout or other symbol animation path.
+        if (useBackgroundBarBounds)
+            size *= 1.20f;
+
+        if (size.x <= 0f || size.y <= 0f)
+        {
+            CopyRootLayout(sourceRect, overlayRect);
+            return;
+        }
+
+        overlayRect.anchorMin = new Vector2(0.5f, 0.5f);
+        overlayRect.anchorMax = new Vector2(0.5f, 0.5f);
+        overlayRect.pivot = new Vector2(0.5f, 0.5f);
+        overlayRect.sizeDelta = size;
+        overlayRect.anchoredPosition = (Vector2)center - overlayParent.rect.center;
+        overlayRect.localRotation = Quaternion.Inverse(overlayParent.rotation) * backgroundRect.rotation;
+        overlayRect.localScale = Vector3.one;
+    }
+
+    private static void CopyRootLayout(RectTransform sourceRect, RectTransform overlayRect)
+    {
+        overlayRect.anchorMin = sourceRect.anchorMin;
+        overlayRect.anchorMax = sourceRect.anchorMax;
+        overlayRect.pivot = sourceRect.pivot;
+        overlayRect.sizeDelta = sourceRect.sizeDelta;
+        overlayRect.anchoredPosition = sourceRect.anchoredPosition;
+        overlayRect.localRotation = sourceRect.localRotation;
+        overlayRect.localScale = sourceRect.localScale;
     }
 
     private static Image GetSourceImage(GameObject staticVisual)

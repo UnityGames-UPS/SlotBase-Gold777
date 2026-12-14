@@ -60,7 +60,7 @@ public class TreasureChestController : MonoBehaviour
     /// Starts occasional closed-chest shake cycles. Repeated initialization is safe:
     /// it never closes an open chest or interrupts active gameplay playback.
     /// </summary>
-    public void InitializeIdleClosed()
+    internal void InitializeIdleClosed()
     {
         if (currentState == ChestState.OpenWaitingForNextSpin || currentState == ChestState.Spinning ||
             currentState == ChestState.WinVibration || currentState == ChestState.Opening)
@@ -76,7 +76,7 @@ public class TreasureChestController : MonoBehaviour
     }
 
     /// <summary>Called only after the real spin lifecycle has accepted and started the reels.</summary>
-    public void OnAcceptedSpin()
+    internal void OnAcceptedSpin()
     {
         StopCurrentAnimation();
         ApplySequenceOffset(normalShakePositionOffset);
@@ -86,7 +86,7 @@ public class TreasureChestController : MonoBehaviour
     }
 
     /// <summary>Called after all reels have stopped and backend-confirmed paylines are available.</summary>
-    public void OnReelsStopped(bool hasConfirmedWinningPayline)
+    internal void OnReelsStopped(bool hasConfirmedWinningPayline)
     {
         if (hasConfirmedWinningPayline)
         {
@@ -102,7 +102,7 @@ public class TreasureChestController : MonoBehaviour
     }
 
     /// <summary>Safely cancels a rejected or interrupted gameplay round and resumes closed idle behavior.</summary>
-    public void CancelAndReturnToIdle()
+    internal void CancelAndReturnToIdle()
     {
         StopCurrentAnimation();
         ApplySequenceOffset(normalShakePositionOffset);

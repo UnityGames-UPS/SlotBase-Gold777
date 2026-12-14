@@ -401,7 +401,7 @@ public class UIManager : MonoBehaviour
 
     #region Spin Button
 
-    public void OnSpinButtonPressed()
+    private void OnSpinButtonPressed()
     {
         if (gameManager.isAutoPlaying)
         {
@@ -520,7 +520,7 @@ public class UIManager : MonoBehaviour
 
     #region Auto Play Panel
 
-    public void OnSpinButtonHeld()
+    private void OnSpinButtonHeld()
     {
         if (gameManager.currentState == GameState.Idle && !gameManager.isAutoPlaying)
         {
@@ -614,7 +614,7 @@ public class UIManager : MonoBehaviour
 
     #region Spin Speed Universal Toggle Logic
 
-    public void SetSpeedMode(SpinSpeed speed)
+    private void SetSpeedMode(SpinSpeed speed)
     {
         gameManager.SetSpinSpeed(speed);
         UpdateSpeedButtonsVisibility(speed);

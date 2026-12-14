@@ -215,13 +215,13 @@ private float sevenGlowScale = 1.12f;
     }
 
     /// <summary>Initializes the reusable visual cells without starting a spin.</summary>
-    public bool InitializeReels()
+    internal bool InitializeReels()
     {
         return EnsureInitialized();
     }
 
     /// <summary>Starts all three reels simultaneously.</summary>
-    public bool StartReels()
+    internal bool StartReels()
     {
         if (!EnsureInitialized() || stopRoutine != null || AnyReelSpinning() || activeTweens.Count > 0) return false;
 
@@ -239,7 +239,7 @@ private float sevenGlowScale = 1.12f;
     }
 
     /// <summary>Plays backend-confirmed horizontal win lines without moving reel cells.</summary>
-    public void PlayWinningAnimations(List<WinLine> winningLines)
+    internal void PlayWinningAnimations(List<WinLine> winningLines)
     {
         StopWinningAnimations();
         firstWinningLinePresentationRaised = false;
@@ -275,7 +275,7 @@ private float sevenGlowScale = 1.12f;
     }
 
     /// <summary>Immediately restores presentation state before the next spin or an aborted round.</summary>
-    public void StopWinningAnimations()
+    private void StopWinningAnimations()
     {
         if (winningAnimationRoutine != null)
         {
@@ -1152,7 +1152,7 @@ if (target.sevenOuterMaterial != null)
     /// Stops reels left-to-right using resultMatrix[reel][row] where rows are top-to-bottom.
     /// The supplied matrix is expected to already be converted from the backend response.
     /// </summary>
-    public bool StopReels(List<List<int>> resultMatrix, Action onComplete, bool accelerated = false)
+    internal bool StopReels(List<List<int>> resultMatrix, Action onComplete, bool accelerated = false)
     {
         if (!EnsureInitialized() || stopRoutine != null || activeTweens.Count > 0) return false;
         if (!TryValidateResultMatrix(resultMatrix)) return false;
@@ -1416,7 +1416,12 @@ if (target.sevenOuterMaterial != null)
                     continue;
                 }
 
-                if (animator.PlayOnce(definition.frames, definition.framesPerSecond, animationTargets))
+                bool useBackgroundBarBounds = cell.symbolId == 4;
+                if (animator.PlayOnce(
+                        definition.frames,
+                        definition.framesPerSecond,
+                        animationTargets,
+                        useBackgroundBarBounds))
                 {
                     activeWinningSymbolAnimators.Add(animator);
                     startedAnimations.Add(animator);
@@ -1726,7 +1731,7 @@ if (target.sevenOuterMaterial != null)
     }
 
     /// <summary>Cancels an in-progress presentation when the gameplay request is aborted.</summary>
-    public void CancelSpin()
+    internal void CancelSpin()
     {
         CleanupRuntimeState();
     }

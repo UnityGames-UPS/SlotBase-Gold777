@@ -54,7 +54,7 @@ public class Gold777SpriteAnimator : MonoBehaviour
         }
     }
 
-    public void Play()
+    private void Play()
     {
         if (frames == null || frames.Length == 0)
             return;
@@ -69,7 +69,7 @@ public class Gold777SpriteAnimator : MonoBehaviour
         targetImage.sprite = frames[0];
     }
 
-    public void Stop()
+    private void Stop()
     {
         isPlaying = false;
     }
