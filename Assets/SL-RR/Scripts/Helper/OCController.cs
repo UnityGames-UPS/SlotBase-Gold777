@@ -15,38 +15,28 @@ public class OCController : MonoBehaviour
 
     [Header("Panel Toggle Settings")]
     [SerializeField] private GameObject landscapePanelObject;
-    [SerializeField] private GameObject portraitPanelObject;
 
     [Header("Background Toggle Settings")]
     [SerializeField] private GameObject landscapeBackground;
-    [SerializeField] private GameObject portraitBackground;
 
     [Header("Canvas Scaler Resolutions")]
     [SerializeField] private Vector2 landscapeReferenceResolution = new Vector2(1920f, 1080f);
-    [SerializeField] private Vector2 portraitReferenceResolution = new Vector2(1080f, 1920f);
 
     [Header("Resized Object Dimensions")]
     [SerializeField] private Vector2 landscapeResizedObjectSize = new Vector2(1920f, 1080f);
-    [SerializeField] private Vector2 portraitResizedObjectSize = new Vector2(1080f, 1920f);
 
     [Header("Square Resized Object Dimensions")]
     [SerializeField] private Vector2 landscapeSquareResizedObjectSize = new Vector2(1920f, 1080f);
-    [SerializeField] private Vector2 portraitSquareResizedObjectSize = new Vector2(1920f, 1920f);
 
     [Header("Slot Object Settings")]
     [SerializeField] private Vector3 landscapeSlotScale = Vector3.one;
-    [SerializeField] private Vector3 portraitSlotScale = new Vector3(0.73f, 0.73f, 0.73f);
     [SerializeField] private Vector3 landscapeSlotPosition = new Vector3(0f, -16.5f, 0f);
-    [SerializeField] private Vector3 portraitSlotPosition = new Vector3(0f, -368f, 0f);
-    internal Vector3 PortraitSlotPosition => portraitSlotPosition;
     internal Vector3 LandscapeSlotPosition => landscapeSlotPosition;
 
     [Header("Logo Object Settings")]
     [SerializeField] private RectTransform logoObject;
     [SerializeField] private Vector3 landscapeLogoScale = Vector3.one;
-    [SerializeField] private Vector3 portraitLogoScale = new Vector3(1.27f, 1.27f, 1.27f);
     [SerializeField] private Vector2 landscapeLogoPosition = new Vector2(0f, 355f);
-    [SerializeField] private Vector2 portraitLogoPosition = new Vector2(0f, 500f);
 
     [Header("Info Page & Guide Settings")]
     [SerializeField] private RectTransform infoPageScrollObject;
@@ -95,33 +85,22 @@ public class OCController : MonoBehaviour
     {
         KillActiveTweens();
 
-        bool isMobilePortrait = (mode == OrientationChange.OrientationMode.MobilePortrait);
-
         if (landscapePanelObject != null)
         {
-            landscapePanelObject.SetActive(!isMobilePortrait);
-        }
-        if (portraitPanelObject != null)
-        {
-            portraitPanelObject.SetActive(isMobilePortrait);
+            landscapePanelObject.SetActive(true);
         }
 
         if (landscapeBackground != null)
         {
-            landscapeBackground.SetActive(!isMobilePortrait);
-        }
-        if (portraitBackground != null)
-        {
-            portraitBackground.SetActive(isMobilePortrait);
+            landscapeBackground.SetActive(true);
         }
 
         if (canvasScaler != null)
         {
-            Vector2 targetRefRes = isMobilePortrait ? portraitReferenceResolution : landscapeReferenceResolution;
-            canvasScaler.referenceResolution = targetRefRes;
+            canvasScaler.referenceResolution = landscapeReferenceResolution;
         }
 
-        Vector2 targetSize = isMobilePortrait ? portraitResizedObjectSize : landscapeResizedObjectSize;
+        Vector2 targetSize = landscapeResizedObjectSize;
         if (resizedObjects != null)
         {
             foreach (var rect in resizedObjects)
@@ -141,7 +120,7 @@ public class OCController : MonoBehaviour
             }
         }
 
-        Vector2 targetSquareSize = isMobilePortrait ? portraitSquareResizedObjectSize : landscapeSquareResizedObjectSize;
+        Vector2 targetSquareSize = landscapeSquareResizedObjectSize;
         if (squareResizedObjects != null)
         {
             foreach (var rect in squareResizedObjects)
@@ -163,8 +142,8 @@ public class OCController : MonoBehaviour
 
         if (slotObject != null)
         {
-            Vector3 targetScale = isMobilePortrait ? portraitSlotScale : landscapeSlotScale;
-            Vector3 targetPosition = isMobilePortrait ? portraitSlotPosition : landscapeSlotPosition;
+            Vector3 targetScale = landscapeSlotScale;
+            Vector3 targetPosition = landscapeSlotPosition;
 
             if (transitionDuration > 0)
             {
@@ -182,8 +161,8 @@ public class OCController : MonoBehaviour
 
         if (logoObject != null)
         {
-            Vector3 targetScale = isMobilePortrait ? portraitLogoScale : landscapeLogoScale;
-            Vector2 targetPosition = isMobilePortrait ? portraitLogoPosition : landscapeLogoPosition;
+            Vector3 targetScale = landscapeLogoScale;
+            Vector2 targetPosition = landscapeLogoPosition;
 
             if (transitionDuration > 0)
             {
@@ -199,35 +178,6 @@ public class OCController : MonoBehaviour
             }
         }
 
-        if (infoPageScrollObject != null)
-        {
-            float targetHeight = isMobilePortrait ? 1920f : 1080f;
-            Vector2 targetScrollSize = new Vector2(infoPageScrollObject.sizeDelta.x, targetHeight);
-            if (transitionDuration > 0)
-            {
-                Tween scrollTween = infoPageScrollObject.DOSizeDelta(targetScrollSize, transitionDuration).SetEase(Ease.OutCubic);
-                activeTweens.Add(scrollTween);
-            }
-            else
-            {
-                infoPageScrollObject.sizeDelta = targetScrollSize;
-            }
-        }
-
-        if (guideScrollObject != null)
-        {
-            float targetHeight = isMobilePortrait ? 1920f : 1080f;
-            Vector2 targetScrollSize = new Vector2(guideScrollObject.sizeDelta.x, targetHeight);
-            if (transitionDuration > 0)
-            {
-                Tween scrollTween = guideScrollObject.DOSizeDelta(targetScrollSize, transitionDuration).SetEase(Ease.OutCubic);
-                activeTweens.Add(scrollTween);
-            }
-            else
-            {
-                guideScrollObject.sizeDelta = targetScrollSize;
-            }
-        }
     }
 
     private void KillActiveTweens()

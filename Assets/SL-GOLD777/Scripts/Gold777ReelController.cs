@@ -1582,15 +1582,17 @@ if (target.sevenOuterMaterial != null)
         pointerRaycastResults.Clear();
         EventSystem.current.RaycastAll(eventData, pointerRaycastResults);
 
-        for (int index = 0; index < pointerRaycastResults.Count; index++)
-        {
-            if (!TryGetVisibleCellFromTransform(pointerRaycastResults[index].gameObject.transform, out RuntimeCell cell))
-                continue;
+        if (pointerRaycastResults.Count == 0) return;
 
-            if (cell.symbolId != BlankSymbolId)
-                VisibleSymbolSelected?.Invoke(cell.symbolId, cell.rectTransform);
+        // Respect the EventSystem's topmost result. Do not search through a foreground
+        // button, slider, panel, or blocker to select a reel cell behind it.
+        RaycastResult topmostResult = pointerRaycastResults[0];
+        if (topmostResult.gameObject == null ||
+            !TryGetVisibleCellFromTransform(topmostResult.gameObject.transform, out RuntimeCell cell))
             return;
-        }
+
+        if (cell.symbolId != BlankSymbolId)
+            VisibleSymbolSelected?.Invoke(cell.symbolId, cell.rectTransform);
     }
 
     private bool CanSelectVisibleSymbols()

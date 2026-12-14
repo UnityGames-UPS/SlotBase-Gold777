@@ -143,20 +143,12 @@ public class OrientationChange : MonoBehaviour
         isLandscape = width > height;
         bool isMobile = IsMobileDevice();
 
-        if (isLandscape)
-        {
-            currentMode = OrientationMode.Landscape;
-        }
-        else if (enablePortrait && isMobile)
-        {
-            currentMode = OrientationMode.MobilePortrait;
-        }
-        else
-        {
-            currentMode = OrientationMode.DesktopPortrait;
-        }
+        // Gold 777 has one landscape presentation. Keep the public enum and
+        // events for existing subscribers, but never select or rotate into a
+        // legacy portrait mode when the browser viewport is taller than wide.
+        currentMode = OrientationMode.Landscape;
 
-        Quaternion targetRotation = (currentMode == OrientationMode.DesktopPortrait) ? Quaternion.Euler(0, 0, -90) : Quaternion.identity;
+        Quaternion targetRotation = Quaternion.identity;
         if (UIWrapper != null)
         {
             if (rotationTween != null && rotationTween.IsActive()) rotationTween.Kill();
@@ -165,10 +157,11 @@ public class OrientationChange : MonoBehaviour
 
         if (CanvasScaler != null)
         {
-            Vector2 refRes = (currentMode == OrientationMode.MobilePortrait) ? new Vector2(1080f, 1920f) : new Vector2(1920f, 1080f);
-            CanvasScaler.referenceResolution = refRes;
+            CanvasScaler.referenceResolution = new Vector2(1920f, 1080f);
 
-            float targetMatch = CalculateTargetMatch(currentMode, width, height);
+            // The landscape calculation fits the 1920x1080 presentation to
+            // the limiting viewport dimension without stretching it.
+            float targetMatch = CalculateTargetMatch(OrientationMode.Landscape, width, height);
 
             if (matchTween != null && matchTween.IsActive()) matchTween.Kill();
             matchTween = DOTween.To(() => CanvasScaler.matchWidthOrHeight, x => CanvasScaler.matchWidthOrHeight = x, targetMatch, transitionDuration).SetEase(Ease.InOutQuad);

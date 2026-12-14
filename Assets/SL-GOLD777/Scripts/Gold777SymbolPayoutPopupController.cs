@@ -20,6 +20,10 @@ public sealed class Gold777SymbolPayoutPopupController : MonoBehaviour
     [SerializeField] private TMP_Text multiplierText;
     [SerializeField] private TMP_Text payoutAmountText;
 
+    [Header("Interaction Guards")]
+    [Tooltip("Active modal or input-blocking roots that suppress the informational payout popup. Do not include this popup.")]
+    [SerializeField] private GameObject[] blockingOverlayRoots = Array.Empty<GameObject>();
+
     [Header("Presentation")]
     [SerializeField, Min(0.1f)] private float visibilityDuration = 2f;
     [SerializeField, Min(0f)] private float horizontalGap = 12f;
@@ -60,6 +64,12 @@ public sealed class Gold777SymbolPayoutPopupController : MonoBehaviour
 
     private void Update()
     {
+        if (IsBlockingOverlayOpen())
+        {
+            if (IsVisible) HideImmediate();
+            return;
+        }
+
         if (!IsVisible || gameManager == null) return;
         double currentTotalBet = gameManager.GetTotalPay();
         if (Math.Abs(currentTotalBet - displayedTotalBet) > 0.0000001d)
@@ -70,6 +80,12 @@ public sealed class Gold777SymbolPayoutPopupController : MonoBehaviour
 
     private void ShowForSymbol(int symbolId, RectTransform cell)
     {
+        if (IsBlockingOverlayOpen())
+        {
+            HideImmediate();
+            return;
+        }
+
         if (cell == null || !TryResolvePayoutFactor(symbolId, out decimal factor))
         {
             HideImmediate();
@@ -82,6 +98,20 @@ public sealed class Gold777SymbolPayoutPopupController : MonoBehaviour
         PositionNear(cell);
         if (popupVisualRoot != null) popupVisualRoot.SetActive(true);
         RestartHideTimer();
+    }
+
+    private bool IsBlockingOverlayOpen()
+    {
+        if (blockingOverlayRoots == null) return false;
+
+        for (int index = 0; index < blockingOverlayRoots.Length; index++)
+        {
+            GameObject overlayRoot = blockingOverlayRoots[index];
+            if (overlayRoot != null && overlayRoot.activeInHierarchy)
+                return true;
+        }
+
+        return false;
     }
 
     private void RefreshDisplayedAmount()
