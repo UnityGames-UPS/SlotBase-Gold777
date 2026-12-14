@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -175,6 +176,7 @@ private float sevenGlowScale = 1.12f;
     private readonly HashSet<Image> runtimeStrikeLineClones = new HashSet<Image>();
     private readonly Dictionary<GameObject, Gold777WinningSymbolSpriteAnimator> winningSymbolAnimators = new Dictionary<GameObject, Gold777WinningSymbolSpriteAnimator>();
     private readonly HashSet<Gold777WinningSymbolSpriteAnimator> activeWinningSymbolAnimators = new HashSet<Gold777WinningSymbolSpriteAnimator>();
+    private readonly List<RaycastResult> pointerRaycastResults = new List<RaycastResult>();
     private Coroutine stopRoutine;
     private Coroutine winningAnimationRoutine;
     private Sequence winningLineSequence;
@@ -186,6 +188,12 @@ private float sevenGlowScale = 1.12f;
     /// payline is visibly activated. It is intentionally presentation-only.
     /// </summary>
     public event Action FirstWinningLinePresented;
+    /// <summary>Raised for one primary click/tap on a fully visible, stopped pooled cell.</summary>
+    public event Action<int, RectTransform> VisibleSymbolSelected;
+    /// <summary>Raised before a pooled cell changes its represented symbol.</summary>
+    public event Action VisibleSymbolsInvalidated;
+    /// <summary>Raised when accepted reel motion begins.</summary>
+    public event Action ReelsStarted;
 
     /// <summary>The configured minimum time all reels should spin before a normal landing sequence begins.</summary>
     public float MinimumSpinDuration => initialSpinDuration;
@@ -193,6 +201,8 @@ private float sevenGlowScale = 1.12f;
     private void Update()
     {
         if (!initialized) return;
+
+        HandleVisibleSymbolSelectionInput();
 
         float distance = spinSpeed * Time.deltaTime;
         for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
@@ -216,6 +226,7 @@ private float sevenGlowScale = 1.12f;
         if (!EnsureInitialized() || stopRoutine != null || AnyReelSpinning() || activeTweens.Count > 0) return false;
 
         StopWinningAnimations();
+        ReelsStarted?.Invoke();
 
         for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
         {
@@ -1337,6 +1348,13 @@ if (target.sevenOuterMaterial != null)
         cellRect.pivot = new Vector2(0.5f, 0.5f);
         cellRect.sizeDelta = new Vector2(reel.viewport.rect.width, reel.cellHeight);
 
+        // A transparent cell-level Graphic gives the centralized pointer raycast one
+        // reliable target without changing the individual Seven/BAR artwork hierarchy.
+        Image clickSurface = cellObject.AddComponent<Image>();
+        clickSurface.color = Color.clear;
+        clickSurface.raycastTarget = true;
+        clickSurface.maskable = true;
+
         RuntimeCell cell = new RuntimeCell { rectTransform = cellRect, symbolId = BlankSymbolId };
         foreach (KeyValuePair<int, GameObject> template in reel.templatesById)
         {
@@ -1530,6 +1548,9 @@ if (target.sevenOuterMaterial != null)
     {
         if (symbolId < BlankSymbolId || symbolId > 6) symbolId = BlankSymbolId;
 
+        if (cell != null && cell.symbolId != symbolId)
+            VisibleSymbolsInvalidated?.Invoke();
+
         foreach (KeyValuePair<int, GameObject> visual in cell.visualsById)
         {
             StopWinningSymbolFrameAnimation(visual.Value);
@@ -1538,6 +1559,77 @@ if (target.sevenOuterMaterial != null)
         }
 
         cell.symbolId = symbolId;
+    }
+
+    private void HandleVisibleSymbolSelectionInput()
+    {
+        if (!CanSelectVisibleSymbols() || EventSystem.current == null) return;
+
+        Vector2 pointerPosition;
+        if (Input.touchCount > 0)
+        {
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase != TouchPhase.Began) return;
+            pointerPosition = touch.position;
+        }
+        else
+        {
+            if (!Input.GetMouseButtonDown(0)) return;
+            pointerPosition = Input.mousePosition;
+        }
+
+        var eventData = new PointerEventData(EventSystem.current) { position = pointerPosition };
+        pointerRaycastResults.Clear();
+        EventSystem.current.RaycastAll(eventData, pointerRaycastResults);
+
+        for (int index = 0; index < pointerRaycastResults.Count; index++)
+        {
+            if (!TryGetVisibleCellFromTransform(pointerRaycastResults[index].gameObject.transform, out RuntimeCell cell))
+                continue;
+
+            if (cell.symbolId != BlankSymbolId)
+                VisibleSymbolSelected?.Invoke(cell.symbolId, cell.rectTransform);
+            return;
+        }
+    }
+
+    private bool CanSelectVisibleSymbols()
+    {
+        return initialized && stopRoutine == null && !AnyReelSpinning();
+    }
+
+    private bool TryGetVisibleCellFromTransform(Transform transform, out RuntimeCell selectedCell)
+    {
+        selectedCell = null;
+        for (Transform current = transform; current != null; current = current.parent)
+        {
+            for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
+            {
+                ReelBinding reel = reels[reelIndex];
+                if (reel == null) continue;
+                for (int cellIndex = 0; cellIndex < reel.cells.Count; cellIndex++)
+                {
+                    RuntimeCell cell = reel.cells[cellIndex];
+                    if (cell.rectTransform != current) continue;
+                    if (!IsFullyVisibleCell(reel, cell)) return false;
+                    selectedCell = cell;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsFullyVisibleCell(ReelBinding reel, RuntimeCell cell)
+    {
+        if (reel == null || reel.viewport == null || cell == null) return false;
+
+        const float alignmentTolerance = 0.5f;
+        float topCenterY = -reel.cellHeight * 0.5f;
+        float bottomCenterY = -reel.viewport.rect.height + reel.cellHeight * 0.5f;
+        float centerY = cell.rectTransform.anchoredPosition.y;
+        return centerY <= topCenterY + alignmentTolerance && centerY >= bottomCenterY - alignmentTolerance;
     }
 
     private List<RuntimeCell> GetCellsTopToBottom(ReelBinding reel)
