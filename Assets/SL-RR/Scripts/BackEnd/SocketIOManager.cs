@@ -68,11 +68,17 @@ public class SocketIOManager : MonoBehaviour
         isDestroyed = false;
         socketSetupStarted = false;
 
-        for (int i = 0; i < buttons.Count; i++)
+        if (buttons != null)
         {
-            buttons[i].onClick.RemoveAllListeners();
-            string buttonName = buttons[i].name;
-            buttons[i].onClick.AddListener(() => SendJackpotOpen(buttonName));
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                Button button = buttons[i];
+                if (button == null) continue;
+
+                button.onClick.RemoveAllListeners();
+                string buttonName = button.name;
+                button.onClick.AddListener(() => SendJackpotOpen(buttonName));
+            }
         }
     }
 
