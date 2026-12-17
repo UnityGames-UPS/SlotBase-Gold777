@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Displays a fixed two-decimal payline amount with existing UI Image slots.
+/// The component owns no layout and never creates, moves, or resizes those slots.
+/// </summary>
+public class PayBoxDigitDisplay : MonoBehaviour
+{
+    private const int DigitCount = 10;
+    private const string DefaultAmount = "0.00";
+
+    [Header("Existing Digit Slots (left to right)")]
+    [SerializeField] private Image[] digitSlots = new Image[4];
+
+    [Header("Normal Purple Sprites")]
+    [SerializeField] private Sprite[] purpleDigits = new Sprite[DigitCount];
+    [SerializeField] private Sprite purpleDecimal;
+
+    [Header("Winning Yellow Sprites")]
+    [SerializeField] private Sprite[] yellowDigits = new Sprite[DigitCount];
+    [SerializeField] private Sprite yellowDecimal;
+
+    private string amountText = DefaultAmount;
+    private bool isWinningPresentation;
+    private float yellowBlinkAlpha = 1f;
+    private readonly Dictionary<Image, Color> originalSlotColors = new Dictionary<Image, Color>();
+
+    public void SetAmount(double amount)
+    {
+        string formattedAmount = amount.ToString("0.00", CultureInfo.InvariantCulture);
+        if (amountText == formattedAmount) return;
+
+        amountText = formattedAmount;
+        RefreshSprites();
+    }
+
+    /// <summary>Enters the active-row state: purple is suppressed and yellow is visible.</summary>
+    internal void BeginWinningPresentation()
+    {
+        isWinningPresentation = true;
+        yellowBlinkAlpha = 1f;
+        RefreshSprites();
+    }
+
+    /// <summary>Fades yellow digits without ever revealing purple during a win.</summary>
+    internal void SetYellowBlinkAlpha(float alpha)
+    {
+        if (!isWinningPresentation) return;
+
+        yellowBlinkAlpha = Mathf.Clamp01(alpha);
+        ApplySlotAlpha();
+    }
+
+    /// <summary>Leaves the active-row state and restores the normal purple amount.</summary>
+    internal void EndWinningPresentation()
+    {
+        if (!isWinningPresentation && Mathf.Approximately(yellowBlinkAlpha, 1f)) return;
+
+        isWinningPresentation = false;
+        yellowBlinkAlpha = 1f;
+        RefreshSprites();
+    }
+
+    private void OnEnable()
+    {
+        RefreshSprites();
+    }
+
+    private void RefreshSprites()
+    {
+        if (digitSlots == null) return;
+
+        for (int slotIndex = 0; slotIndex < digitSlots.Length; slotIndex++)
+        {
+            Image slot = digitSlots[slotIndex];
+            if (slot == null) continue;
+
+            if (slotIndex >= amountText.Length)
+            {
+                slot.enabled = false;
+                continue;
+            }
+
+            Sprite sprite = GetSprite(amountText[slotIndex]);
+            slot.sprite = sprite;
+            slot.enabled = sprite != null;
+        }
+
+        ApplySlotAlpha();
+    }
+
+    private void ApplySlotAlpha()
+    {
+        if (digitSlots == null) return;
+
+        float alphaMultiplier = isWinningPresentation ? yellowBlinkAlpha : 1f;
+        for (int slotIndex = 0; slotIndex < digitSlots.Length; slotIndex++)
+        {
+            Image slot = digitSlots[slotIndex];
+            if (slot == null) continue;
+
+            if (!originalSlotColors.TryGetValue(slot, out Color originalColor))
+            {
+                originalColor = slot.color;
+                originalSlotColors.Add(slot, originalColor);
+            }
+
+            Color color = originalColor;
+            color.a *= alphaMultiplier;
+            slot.color = color;
+        }
+    }
+
+    private Sprite GetSprite(char character)
+    {
+        if (character == '.') return isWinningPresentation ? yellowDecimal : purpleDecimal;
+        if (character < '0' || character > '9') return null;
+
+        Sprite[] digits = isWinningPresentation ? yellowDigits : purpleDigits;
+        int digitIndex = character - '0';
+        return digits != null && digitIndex < digits.Length ? digits[digitIndex] : null;
+    }
+}
