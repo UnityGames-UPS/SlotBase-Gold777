@@ -47,6 +47,10 @@ public class SocketIOManager : MonoBehaviour
     private Coroutine focusCheckRoutine;
     private float maxBackgroundTime = 60f;
 
+    [Header("Focus timeout")]
+    [Tooltip("Closes the connection after 60 s in the background. PROD builds: ON. Dev builds: OFF.")]
+    [SerializeField] private bool focusTimeoutEnabled = true;
+
     [Header("Debug Settings")]
     [SerializeField] private bool enablePingDebug = false;
 
@@ -678,7 +682,7 @@ public class SocketIOManager : MonoBehaviour
         if (!focus)
         {
             focusLostTime = Time.time;
-            if (focusCheckRoutine == null && !isExiting && !isDestroyed)
+            if (focusTimeoutEnabled && focusCheckRoutine == null && !isExiting && !isDestroyed)
                 focusCheckRoutine = StartCoroutine(FocusTimeoutCheck());
         }
         else
@@ -693,7 +697,7 @@ public class SocketIOManager : MonoBehaviour
 
     private IEnumerator FocusTimeoutCheck()
     {
-        while (!hasFocus && !isExiting && !isDestroyed)
+        while (focusTimeoutEnabled && !hasFocus && !isExiting && !isDestroyed)
         {
             if (Time.time - focusLostTime >= maxBackgroundTime)
             {
