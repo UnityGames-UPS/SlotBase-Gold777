@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,10 +25,19 @@ public class PayBoxDigitDisplay : MonoBehaviour
     [SerializeField] private Sprite[] yellowDigits = new Sprite[DigitCount];
     [SerializeField] private Sprite yellowDecimal;
 
+    [Header("Optional TMP Sprite Display")]
+    [Tooltip("Enable only after assigning the TMP display and both Payline Digit Sprite Assets.")]
+    [SerializeField] private bool useTmpSpriteDisplay;
+    [SerializeField] private TextMeshProUGUI tmpAmountDisplay;
+    [SerializeField] private TMP_SpriteAsset purpleTmpSpriteAsset;
+    [SerializeField] private TMP_SpriteAsset yellowTmpSpriteAsset;
+
     private string amountText = DefaultAmount;
     private bool isWinningPresentation;
     private float yellowBlinkAlpha = 1f;
     private readonly Dictionary<Image, Color> originalSlotColors = new Dictionary<Image, Color>();
+    private Color originalTmpDisplayColor;
+    private bool hasOriginalTmpDisplayColor;
 
     public void SetAmount(double amount)
     {
@@ -71,6 +82,20 @@ public class PayBoxDigitDisplay : MonoBehaviour
 
     private void RefreshSprites()
     {
+        if (CanUseTmpSpriteDisplay())
+        {
+            RefreshTmpSprites();
+            return;
+        }
+
+        if (tmpAmountDisplay != null)
+            tmpAmountDisplay.enabled = false;
+
+        RefreshLegacySprites();
+    }
+
+    private void RefreshLegacySprites()
+    {
         if (digitSlots == null) return;
 
         for (int slotIndex = 0; slotIndex < digitSlots.Length; slotIndex++)
@@ -94,6 +119,12 @@ public class PayBoxDigitDisplay : MonoBehaviour
 
     private void ApplySlotAlpha()
     {
+        if (CanUseTmpSpriteDisplay())
+        {
+            ApplyTmpAlpha();
+            return;
+        }
+
         if (digitSlots == null) return;
 
         float alphaMultiplier = isWinningPresentation ? yellowBlinkAlpha : 1f;
@@ -112,6 +143,57 @@ public class PayBoxDigitDisplay : MonoBehaviour
             color.a *= alphaMultiplier;
             slot.color = color;
         }
+    }
+
+    private bool CanUseTmpSpriteDisplay()
+    {
+        return useTmpSpriteDisplay &&
+               tmpAmountDisplay != null &&
+               purpleTmpSpriteAsset != null &&
+               yellowTmpSpriteAsset != null;
+    }
+
+    private void RefreshTmpSprites()
+    {
+        TMP_SpriteAsset activeSpriteAsset = isWinningPresentation ? yellowTmpSpriteAsset : purpleTmpSpriteAsset;
+        tmpAmountDisplay.spriteAsset = activeSpriteAsset;
+        tmpAmountDisplay.text = BuildTmpSpriteText(activeSpriteAsset, amountText);
+        tmpAmountDisplay.enabled = true;
+        ApplyTmpAlpha();
+    }
+
+    private void ApplyTmpAlpha()
+    {
+        if (tmpAmountDisplay == null) return;
+
+        if (!hasOriginalTmpDisplayColor)
+        {
+            originalTmpDisplayColor = tmpAmountDisplay.color;
+            hasOriginalTmpDisplayColor = true;
+        }
+
+        Color color = originalTmpDisplayColor;
+        color.a *= isWinningPresentation ? yellowBlinkAlpha : 1f;
+        tmpAmountDisplay.color = color;
+    }
+
+    private static string BuildTmpSpriteText(TMP_SpriteAsset spriteAsset, string formattedAmount)
+    {
+        if (spriteAsset == null || string.IsNullOrEmpty(formattedAmount)) return string.Empty;
+
+        var builder = new StringBuilder(formattedAmount.Length * 40);
+        foreach (char character in formattedAmount)
+        {
+            if (!spriteAsset.spriteCharacterLookupTable.TryGetValue((uint)character, out TMP_SpriteCharacter spriteCharacter))
+                return string.Empty;
+
+            // Name lookup uses the verified character mapping instead of an assumed glyph index.
+            builder.Append("<sprite name=\"");
+            builder.Append(spriteCharacter.name);
+            builder.Append("\" tint=1>");
+        }
+
+        return builder.ToString();
     }
 
     private Sprite GetSprite(char character)

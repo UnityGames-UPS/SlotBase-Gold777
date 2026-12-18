@@ -3,6 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 using System.Collections;
+using System.Globalization;
 
 public class UIManager : MonoBehaviour
 {
@@ -88,19 +89,23 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button guideOpenButton;
     [SerializeField] private Button guideBackButton;
 
-    [Header("Game Rules Dynamic Texts - 6 Symbols")]
+    [Header("Game Rules Dynamic Texts")]
     [SerializeField] private TMP_Text totalLineCountText;
-    [SerializeField] private TMP_Text ruleRed7Text;
-    [SerializeField] private TMP_Text rulePurple7Text;
-    [SerializeField] private TMP_Text ruleBlue7Text;
-    [SerializeField] private TMP_Text ruleWhiteBar7Text;
-    [SerializeField] private TMP_Text ruleTripleBarText;
-    [SerializeField] private TMP_Text ruleDoubleBarText;
-
-    [Header("Game Rules Dynamic Texts - Combination Features")]
-    [SerializeField] private TMP_Text ruleAnyBarsText;
-    [SerializeField] private TMP_Text ruleBarWhite7Text;
-    [SerializeField] private TMP_Text ruleMixedSevensText;
+    [SerializeField] private TextMeshProUGUI infoMixedGreenBluePinkSevensPayoutText;
+    [SerializeField] private TextMeshProUGUI infoPinkSevenPayoutText;
+    [SerializeField] private TextMeshProUGUI infoBlueSevenPayoutText;
+    [SerializeField] private TextMeshProUGUI infoGreenSevenPayoutText;
+    [SerializeField] private TextMeshProUGUI infoMixedSevensPayoutText;
+    [SerializeField] private TextMeshProUGUI infoDoubleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoTripleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoSingleDoubleTripleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoMixedBarsAndSevensPayoutText;
+    [SerializeField] private TextMeshProUGUI infoSingleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoAnyBarsPayoutText;
+    [SerializeField] private TextMeshProUGUI infoSevenDoubleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoSevenSingleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoSevenTripleBarPayoutText;
+    [SerializeField] private TextMeshProUGUI infoBlankPayoutText;
 
 
     [Header("Ping Display")]
@@ -773,6 +778,8 @@ public class UIManager : MonoBehaviour
         {
             CloseSettingsPanelImmediate();
         }
+
+        UpdateGameRulesDynamicTexts();
         ShowGameRulesPanel();
     }
 
@@ -1007,40 +1014,90 @@ public class UIManager : MonoBehaviour
 
     private void UpdateGameRulesDynamicTexts()
     {
-        if (gameManager == null || gameManager.gameConfig == null) return;
+        GameConfig config = gameManager != null ? gameManager.gameConfig : null;
+        if (config == null)
+        {
+            SetAllInfoPayoutsUnavailable();
+            return;
+        }
 
-        SetTMPText(totalLineCountText, gameManager.gameConfig.paylineCount.ToString());
+        SetTMPText(totalLineCountText, config.paylineCount.ToString(CultureInfo.InvariantCulture));
 
-        SetRuleSymbolText(1, ruleRed7Text);
-        SetRuleSymbolText(2, rulePurple7Text);
-        SetRuleSymbolText(3, ruleBlue7Text);
-        SetRuleSymbolText(4, ruleWhiteBar7Text);
-        SetRuleSymbolText(5, ruleTripleBarText);
-        SetRuleSymbolText(6, ruleDoubleBarText);
-
-        ServerFeatures features = gameManager.gameConfig.features;
-        SetRuleFeatureText(features?.anyBars, ruleAnyBarsText);
-        SetRuleFeatureText(features?.barWhite7, ruleBarWhite7Text);
-        SetRuleFeatureText(features?.mixedSevens, ruleMixedSevensText);
+        ServerFeatures features = config.features;
+        SetInfoFeaturePayoutText(features?.GreenBluepink, infoMixedGreenBluePinkSevensPayoutText);
+        SetInfoSymbolPayoutText(config, 1, infoPinkSevenPayoutText);
+        SetInfoSymbolPayoutText(config, 3, infoBlueSevenPayoutText);
+        SetInfoSymbolPayoutText(config, 2, infoGreenSevenPayoutText);
+        SetInfoFeaturePayoutText(features?.mixedSevens, infoMixedSevensPayoutText);
+        SetInfoSymbolPayoutText(config, 5, infoDoubleBarPayoutText);
+        SetInfoSymbolPayoutText(config, 4, infoTripleBarPayoutText);
+        SetInfoFeaturePayoutText(features?.singledoubletriple, infoSingleDoubleTripleBarPayoutText);
+        SetInfoFeaturePayoutText(features?.mixedBarsAndSevens, infoMixedBarsAndSevensPayoutText);
+        SetInfoSymbolPayoutText(config, 6, infoSingleBarPayoutText);
+        SetInfoFeaturePayoutText(features?.anyBars, infoAnyBarsPayoutText);
+        SetInfoFeaturePayoutText(features?.sevendoublebar, infoSevenDoubleBarPayoutText);
+        SetInfoFeaturePayoutText(features?.sevensinglebar, infoSevenSingleBarPayoutText);
+        SetInfoFeaturePayoutText(features?.seventriplebar, infoSevenTripleBarPayoutText);
+        SetInfoSymbolPayoutText(config, 0, infoBlankPayoutText);
     }
 
-    private void SetRuleSymbolText(int symbolId, TMP_Text textComponent)
+    private void SetAllInfoPayoutsUnavailable()
     {
-        if (textComponent == null || gameManager.gameConfig.symbols == null) return;
-        var symbol = gameManager.gameConfig.symbols.Find(s => s.id == symbolId);
-        if (symbol != null && symbol.multipliers != null && symbol.multipliers.Count > 0)
-        {
-            double value = symbol.isWild ? symbol.wildMultiplier : symbol.multipliers[0];
-            textComponent.text = $"BET x {value.ToString("0.###")}";
-        }
+        SetInfoPayoutText(infoMixedGreenBluePinkSevensPayoutText, null);
+        SetInfoPayoutText(infoPinkSevenPayoutText, null);
+        SetInfoPayoutText(infoBlueSevenPayoutText, null);
+        SetInfoPayoutText(infoGreenSevenPayoutText, null);
+        SetInfoPayoutText(infoMixedSevensPayoutText, null);
+        SetInfoPayoutText(infoDoubleBarPayoutText, null);
+        SetInfoPayoutText(infoTripleBarPayoutText, null);
+        SetInfoPayoutText(infoSingleDoubleTripleBarPayoutText, null);
+        SetInfoPayoutText(infoMixedBarsAndSevensPayoutText, null);
+        SetInfoPayoutText(infoSingleBarPayoutText, null);
+        SetInfoPayoutText(infoAnyBarsPayoutText, null);
+        SetInfoPayoutText(infoSevenDoubleBarPayoutText, null);
+        SetInfoPayoutText(infoSevenSingleBarPayoutText, null);
+        SetInfoPayoutText(infoSevenTripleBarPayoutText, null);
+        SetInfoPayoutText(infoBlankPayoutText, null);
     }
 
-    private void SetRuleFeatureText(SymbolCombinationFeature feature, TMP_Text textComponent)
+    private void SetInfoSymbolPayoutText(GameConfig config, int symbolId, TextMeshProUGUI textComponent)
     {
-        if (textComponent != null && feature != null && feature.enabled)
+        double? payout = null;
+        if (config?.symbols != null)
         {
-            textComponent.text = $"BET x {feature.payout.ToString("0.###")}";
+            SymbolInfo symbol = config.symbols.Find(item => item != null && item.id == symbolId);
+            if (symbol != null && symbol.multipliers != null && symbol.multipliers.Count > 0)
+            {
+                double value = symbol.multipliers[0];
+                if (!double.IsNaN(value) && !double.IsInfinity(value) && value > 0d)
+                {
+                    payout = value;
+                }
+            }
         }
+
+        SetInfoPayoutText(textComponent, payout);
+    }
+
+    private void SetInfoFeaturePayoutText(SymbolCombinationFeature feature, TextMeshProUGUI textComponent)
+    {
+        double? payout = null;
+        if (feature != null && feature.hasEnabled && feature.enabled && feature.hasPayout &&
+            !double.IsNaN(feature.payout) && !double.IsInfinity(feature.payout))
+        {
+            payout = feature.payout;
+        }
+
+        SetInfoPayoutText(textComponent, payout);
+    }
+
+    private void SetInfoPayoutText(TextMeshProUGUI textComponent, double? payout)
+    {
+        if (textComponent == null) return;
+
+        textComponent.text = payout.HasValue
+            ? $"X  {payout.Value.ToString("0.###", CultureInfo.InvariantCulture)}"
+            : "X  —";
     }
 
     #endregion

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 #region Server Communication Models
 
@@ -53,6 +55,14 @@ public class ServerFeatures
     public SymbolCombinationFeature anyBars;
     public SymbolCombinationFeature barWhite7;
     public SymbolCombinationFeature mixedSevens;
+    [JsonProperty("GreenBluepink")]
+    public SymbolCombinationFeature GreenBluepink;
+    public SymbolCombinationFeature sevendoublebar;
+    public SymbolCombinationFeature sevensinglebar;
+    public SymbolCombinationFeature seventriplebar;
+    [JsonProperty("mixedbars&sevens")]
+    public SymbolCombinationFeature mixedBarsAndSevens;
+    public SymbolCombinationFeature singledoubletriple;
     public ToggleFeature multiplierWild;
     public MultiplierOnlyWinFeature multiplierOnlyWin;
     public MultiplierJackpotsFeature multiplierJackpots;
@@ -61,9 +71,40 @@ public class ServerFeatures
 [Serializable]
 public class SymbolCombinationFeature
 {
+    [JsonIgnore]
     public bool enabled;
+    [JsonIgnore]
     public double payout;
-    public List<string> symbols;
+    [JsonIgnore]
+    public bool hasEnabled;
+    [JsonIgnore]
+    public bool hasPayout;
+
+    // Keep the backend value lossless: symbols can contain strings, numbers, or nested arrays.
+    [JsonProperty("symbols")]
+    public JToken symbols;
+    [JsonProperty("sequence")]
+    public JToken sequence;
+
+    [JsonProperty("enabled")]
+    private bool? BackendEnabled
+    {
+        set
+        {
+            hasEnabled = value.HasValue;
+            if (value.HasValue) enabled = value.Value;
+        }
+    }
+
+    [JsonProperty("payout")]
+    private double? BackendPayout
+    {
+        set
+        {
+            hasPayout = value.HasValue;
+            if (value.HasValue) payout = value.Value;
+        }
+    }
 }
 
 [Serializable]
@@ -90,8 +131,39 @@ public class MultiplierJackpotsFeature
 [Serializable]
 public class MultiplierJackpotCombination
 {
+    [JsonIgnore]
+    public bool enabled;
+    [JsonIgnore]
     public double payout;
-    public List<string> symbols;
+    [JsonIgnore]
+    public bool hasEnabled;
+    [JsonIgnore]
+    public bool hasPayout;
+
+    [JsonProperty("symbols")]
+    public JToken symbols;
+    [JsonProperty("sequence")]
+    public JToken sequence;
+
+    [JsonProperty("enabled")]
+    private bool? BackendEnabled
+    {
+        set
+        {
+            hasEnabled = value.HasValue;
+            if (value.HasValue) enabled = value.Value;
+        }
+    }
+
+    [JsonProperty("payout")]
+    private double? BackendPayout
+    {
+        set
+        {
+            hasPayout = value.HasValue;
+            if (value.HasValue) payout = value.Value;
+        }
+    }
 }
 
 [Serializable]
