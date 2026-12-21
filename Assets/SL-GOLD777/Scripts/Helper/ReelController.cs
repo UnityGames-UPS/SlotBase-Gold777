@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -15,6 +14,8 @@ using UnityEngine.UI;
 /// </summary>
 public class ReelController : MonoBehaviour
 {
+    #region Constants & Nested Types
+
     private const int BlankSymbolId = 0;
     private const int Gold777PaylineCount = 3;
     private const float PaylineAmountBlinkFadeDuration = 0.35f;
@@ -65,21 +66,12 @@ public class ReelController : MonoBehaviour
         public bool originalUseGraphicAlpha;
         public bool originalUseSpriteMesh;
         public bool createdByController;
-        public bool usesSevenAlphaHalo;
-        public Image sevenInnerHalo;
-        public Image sevenOuterHalo;
-        public Material sevenInnerMaterial;
-        public Material sevenOuterMaterial;
-        public float currentAlpha;
-
-        public bool isSeven;
     }
 
     private class CompositeScaleTarget
     {
         public Transform root;
         public Vector3 originalScale;
-        public bool skipScale;  
         public Image sevenSource;
         public readonly List<GlowTarget> sevenGlowTargets = new List<GlowTarget>();
     }
@@ -93,6 +85,10 @@ public class ReelController : MonoBehaviour
         public Sprite[] frames;
         [Min(1f)] public float framesPerSecond = 30f;
     }
+
+    #endregion
+
+    #region Serialized Fields & Inspector References
 
     [Header("Gold 777 Reel References")]
     [SerializeField] private ReelBinding[] reels = new ReelBinding[Gold777PaylineCount];
@@ -129,8 +125,6 @@ public class ReelController : MonoBehaviour
     private Image winningStrikeLine;
     [SerializeField, Tooltip("Assign SlotHolder (or another layer above reel backgrounds and below reel symbols). The strike line is made its first child at runtime.")]
     private RectTransform strikeLineLayerParent;
-    [SerializeField, Tooltip("Top, middle, and bottom payline bet amount texts, in that order.")]
-    private TMP_Text[] paylineBetAmountTexts = new TMP_Text[Gold777PaylineCount];
     [SerializeField, Tooltip("Optional sprite-based replacements for the top, middle, and bottom payline amount texts, in that order.")]
     private PayBoxDigitDisplay[] paylineBetAmountDisplays = new PayBoxDigitDisplay[Gold777PaylineCount];
     [SerializeField, Min(1f)] private float winningScale = 1.15f;
@@ -144,19 +138,11 @@ public class ReelController : MonoBehaviour
     [SerializeField, Range(0.25f, 6f), Tooltip("UI-outline distance in local canvas units.")]
 private float glowOutlineDistance = 1.25f;
 
-    [SerializeField, Range(0.25f, 12f), Tooltip("Outline thickness for the Seven symbols only.")]
-private float sevenGlowOutlineDistance = 4f;
-
     [SerializeField, Range(1.02f, 1.3f), Tooltip("How much larger the gold glow copy is than the Seven. Only the rim peeking out is visible.")]
 private float sevenGlowScale = 1.12f;
 
-    [SerializeField, Range(1.001f, 1.1f), Tooltip("Seven-only inner alpha-silhouette halo scale.")]
-    private float sevenInnerHaloScale = 1.03f;
-    [SerializeField, Range(1.001f, 1.15f), Tooltip("Seven-only outer alpha-silhouette halo scale.")]
-    private float sevenOuterHaloScale = 1.07f;
     [SerializeField, Tooltip("Temporary Editor diagnostics for source Image, Outline state, scale and alpha.")]
     private bool logGlowDiagnostics = true;
-    [SerializeField, Range(0f, 1f)] private float paylineTextDimAlpha = 0.3f;
     [SerializeField, Min(1f)] private float barLetterScale = 1.2f;
 
         [SerializeField, Min(1), Tooltip("Pulses played when only ONE payline wins.")]
@@ -165,6 +151,10 @@ private float sevenGlowScale = 1.12f;
         private float letterStaggerDelay = 0.05f;
         [SerializeField, Min(0f), Tooltip("Extra horizontal room (canvas units) so glow isn't clipped by the reel viewport.")]
         private float winningViewportHorizontalPadding = 20f;
+
+    #endregion
+
+    #region Runtime State, Events & Spin Timing
 
         private readonly Dictionary<RectMask2D, Vector4> originalViewportPadding = new Dictionary<RectMask2D, Vector4>();
     
@@ -182,7 +172,6 @@ private float sevenGlowScale = 1.12f;
 
     private readonly List<Tween> activeTweens = new List<Tween>();
     private readonly List<GlowTarget> glowTargets = new List<GlowTarget>();
-    private readonly Dictionary<TMP_Text, Color> originalPaylineTextColors = new Dictionary<TMP_Text, Color>();
     private readonly Dictionary<Transform, Vector3> originalLetterScales = new Dictionary<Transform, Vector3>();
     private readonly Dictionary<Image, Image> sevenGlowImages = new Dictionary<Image, Image>();
     private readonly Dictionary<Behaviour, bool> originalWinningMaskStates = new Dictionary<Behaviour, bool>();
@@ -227,6 +216,10 @@ private float sevenGlowScale = 1.12f;
     {
         return spinSpeed == SpinSpeed.Normal ? initialSpinDuration : 0f;
     }
+
+    #endregion
+
+    #region Lifecycle, Orientation & Input
 
     private void OnEnable()
     {
@@ -315,6 +308,10 @@ private float sevenGlowScale = 1.12f;
         }
     }
 
+    #endregion
+
+    #region Reel Initialization & Spin Start
+
     /// <summary>Initializes the reusable visual cells without starting a spin.</summary>
     internal bool InitializeReels()
     {
@@ -339,6 +336,10 @@ private float sevenGlowScale = 1.12f;
 
         return true;
     }
+
+    #endregion
+
+    #region Winning Presentation & Payline Displays
 
     /// <summary>Plays backend-confirmed horizontal win lines without moving reel cells.</summary>
     internal void PlayWinningAnimations(List<WinLine> winningLines)
@@ -430,7 +431,6 @@ private float sevenGlowScale = 1.12f;
         RestoreLetterScales();
         RestoreWinningCellMasks();
         RestoreGlowTargets();
-        RestorePaylineTextOpacity();
         RestorePaylineAmountSprites();
         StopWinningSymbolFrameAnimations();
         HideAllStrikeLines();
@@ -529,7 +529,6 @@ private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int 
     int rowIndex = rowPresentation.rowIndex;
     ShowStrikeLine(rowIndex);
     RaiseFirstWinningLinePresented();
-    TMP_Text paylineText = GetPaylineText(rowIndex);
     var winningCells = new List<RuntimeCell>();
     for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
     {
@@ -549,7 +548,6 @@ private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int 
         if (!InsertWinningCompositePulse(winningLineSequence, winningCells, halfDuration))
             winningLineSequence.AppendInterval(winningPulseDuration);
 
-        InsertPaylineTextPulse(winningLineSequence, paylineText, halfDuration);
         InsertBarLetterPulses(winningLineSequence, winningCells);
 
         yield return winningLineSequence.WaitForCompletion();
@@ -567,7 +565,6 @@ private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int 
         yield return new WaitForSeconds(remainingPresentationTime);
 
     RestoreWinningCellMasks();
-    RestorePaylineTextOpacity(paylineText);
 }
 
     private List<WinningRowPresentation> BuildWinningRowPresentations(List<WinLine> winningLines)
@@ -601,6 +598,10 @@ private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int 
         firstWinningLinePresentationRaised = true;
         FirstWinningLinePresented?.Invoke();
     }
+
+    #endregion
+
+    #region Symbol Glow, Masking & Visual Effects
 
     private static bool IsFrameName(string lowerName)
 {
@@ -640,15 +641,17 @@ private bool InsertWinningCompositePulse(Sequence sequence, List<RuntimeCell> wi
 
         // NEW: triple bar (backend ID 4) keeps its frame still; only its letters pulse.
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (cell.symbolId >= 4)
 {
-    Debug.Log($"[Gold777 Bar] id={cell.symbolId} object={visual.name} skipScale={compositeTarget.skipScale} frames={GetBarFrameImages(visual).Count} letters={GetGlowImages(visual, cell.symbolId).Count}", this);
+    Debug.Log($"[Gold777 Bar] id={cell.symbolId} object={visual.name} frames={GetBarFrameImages(visual).Count} letters={GetGlowImages(visual, cell.symbolId).Count}", this);
     for (Transform p = visual.transform.parent; p != null; p = p.parent)
     {
         if (p.GetComponent<RectMask2D>() != null || p.GetComponent<Mask>() != null)
             Debug.Log($"[Gold777 Bar] masked by ancestor: {p.name}", p);
     }
 }
+#endif
 
         if (cell.symbolId >= 1 && cell.symbolId <= 3)
         {
@@ -870,7 +873,7 @@ private void RestoreViewportMaskPadding()
         sequence.InsertCallback(startTime + duration, () => LogGlowDiagnostic(targetAlpha > 0f ? "peak" : "end", target));
     }
 
-    private GlowTarget GetOrCreateGlowTarget(Image image, bool useSevenAlphaHalo = false)
+    private GlowTarget GetOrCreateGlowTarget(Image image)
     {
         if (image == null) return null;
         for (int index = 0; index < glowTargets.Count; index++)
@@ -879,7 +882,6 @@ private void RestoreViewportMaskPadding()
             if (existing.sourceImage == image)
             {
                 image.useSpriteMesh = true;
-                if (useSevenAlphaHalo && !existing.usesSevenAlphaHalo) CreateSevenAlphaHalo(existing);
                 ApplyConfiguredGlow(existing, 0f);
                 return existing;
             }
@@ -901,7 +903,6 @@ private void RestoreViewportMaskPadding()
         // Gold 777 Seven textures are imported as Tight meshes. Using that mesh makes
         // the Outline follow the actual character rather than the full reel-cell quad.
         image.useSpriteMesh = true;
-        if (useSevenAlphaHalo) CreateSevenAlphaHalo(target);
         ApplyConfiguredGlow(target, 0f);
         glowTargets.Add(target);
         return target;
@@ -950,68 +951,9 @@ private void RestoreViewportMaskPadding()
     sevenGlowImages[source] = glow;
     return glow;
 }
-    private void CreateSevenAlphaHalo(GlowTarget target)
-    {
-        if (target == null || target.sourceImage == null || target.usesSevenAlphaHalo) return;
-
-        Shader shader = Resources.Load<Shader>("Gold777SevenAlphaGlow");
-        if (shader == null)
-        {
-            Debug.LogError("[Gold777 Glow] Seven alpha glow shader was not found in Resources.", this);
-            return;
-        }
-
-        target.sevenOuterHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenOuterHalo", 0.045f, out target.sevenOuterMaterial);
-target.sevenInnerHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold777SevenInnerHalo", 0.018f, out target.sevenInnerMaterial);
-        target.usesSevenAlphaHalo = target.sevenInnerHalo != null && target.sevenOuterHalo != null;
-    }
-
-    private Image CreateSevenHaloImage(Image source, Shader shader, string suffix, float edgeWidth, out Material material)
-{
-    material = null;
-    if (source == null || source.sprite == null || shader == null) return null;
-
-    var haloObject = new GameObject(source.name + suffix, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    haloObject.hideFlags = HideFlags.DontSave;
-    haloObject.layer = source.gameObject.layer;
-
-    RectTransform sourceRect = source.rectTransform;
-    RectTransform haloRect = haloObject.GetComponent<RectTransform>();
-    haloRect.SetParent(sourceRect.parent, false);
-    haloRect.anchorMin = sourceRect.anchorMin;
-    haloRect.anchorMax = sourceRect.anchorMax;
-    haloRect.pivot = sourceRect.pivot;
-    haloRect.anchoredPosition = sourceRect.anchoredPosition;
-    haloRect.sizeDelta = sourceRect.sizeDelta;
-    haloRect.localRotation = sourceRect.localRotation;
-    haloRect.localScale = sourceRect.localScale;           // same size as the seven
-    haloRect.SetSiblingIndex(sourceRect.GetSiblingIndex() + 1); // IN FRONT of the seven
-
-    Image halo = haloObject.GetComponent<Image>();
-    halo.sprite = source.sprite;
-    halo.type = source.type;
-    halo.preserveAspect = source.preserveAspect;
-    halo.fillCenter = source.fillCenter;
-    halo.fillMethod = source.fillMethod;
-    halo.fillAmount = source.fillAmount;
-    halo.fillClockwise = source.fillClockwise;
-    halo.fillOrigin = source.fillOrigin;
-    halo.pixelsPerUnitMultiplier = source.pixelsPerUnitMultiplier;
-    halo.raycastTarget = false;
-    halo.maskable = source.maskable;
-    halo.color = Color.white;
-
-    material = new Material(shader) { hideFlags = HideFlags.DontSave };
-    material.SetTexture("_MainTex", source.sprite.texture);
-    material.SetFloat("_EdgeWidth", edgeWidth);
-    halo.material = material;
-    return halo;
-}
-
     private float GetGlowAlpha(GlowTarget target)
     {
         if (target == null) return 0f;
-        if (target.usesSevenAlphaHalo) return target.currentAlpha;
         return target.outline != null ? target.outline.effectColor.a : 0f;
     }
     private void ApplyConfiguredGlow(GlowTarget target, float alpha)
@@ -1019,50 +961,15 @@ target.sevenInnerHalo = CreateSevenHaloImage(target.sourceImage, shader, "__Gold
     if (target == null) return;
 
     float clampedAlpha = Mathf.Clamp01(alpha);
-    if (target.usesSevenAlphaHalo)
-    {
-        target.currentAlpha = clampedAlpha;
-        if (target.outline != null)
-        {
-            // The alpha-only halo replaces colour-multiplying UI Outline for Sevens.
-            target.outline.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, 0f);
-            target.outline.enabled = false;
-        }
-
-        // SyncSevenHalo(target.sevenInnerHalo, target.sourceImage, sevenInnerHaloScale);
-        // SyncSevenHalo(target.sevenOuterHalo, target.sourceImage, sevenOuterHaloScale);
-        SyncSevenHalo(target.sevenInnerHalo, target.sourceImage, 1f);
-SyncSevenHalo(target.sevenOuterHalo, target.sourceImage, 1f);
-        if (target.sevenInnerMaterial != null)
-{
-    target.sevenInnerMaterial.SetColor("_GlowColor", new Color(glowColor.r, glowColor.g, glowColor.b, clampedAlpha));
-}
-if (target.sevenOuterMaterial != null)
-{
-    target.sevenOuterMaterial.SetColor("_GlowColor", new Color(glowColor.r, glowColor.g, glowColor.b, clampedAlpha));
-}
-        return;
-    }
-
     if (target.outline == null) return;
     target.outline.enabled = true;
     target.outline.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, clampedAlpha);
     // Outline draws offset copies of the source mesh. A deliberately small distance
     // gives a precise boundary edge without producing recognizable duplicate letters.
-    float edgeDistance = Mathf.Clamp(target.isSeven ? sevenGlowOutlineDistance : glowOutlineDistance, 0.25f, 12f);
+    float edgeDistance = Mathf.Clamp(glowOutlineDistance, 0.25f, 12f);
     target.outline.effectDistance = new Vector2(edgeDistance, -edgeDistance);
     target.sourceImage?.SetVerticesDirty();
 }
-
-    private static void SyncSevenHalo(Image halo, Image source, float haloScale)
-    {
-        if (halo == null || source == null) return;
-        RectTransform sourceRect = source.rectTransform;
-        RectTransform haloRect = halo.rectTransform;
-        haloRect.anchoredPosition = sourceRect.anchoredPosition;
-        haloRect.localRotation = sourceRect.localRotation;
-        haloRect.localScale = sourceRect.localScale * haloScale;
-    }
 
     private void LogGlowDiagnostic(string phase, GlowTarget target)
     {
@@ -1099,6 +1006,10 @@ if (target.sevenOuterMaterial != null)
         }
         Debug.Log($"[Gold777 Glow] Static Outline test applied to {targetCount} active source Images.", this);
     }
+
+    #endregion
+
+    #region Winning Line Helpers & Strike Lines
 
     private bool TryGetWinningRow(WinLine winLine, out int rowIndex)
     {
@@ -1158,27 +1069,11 @@ if (target.sevenOuterMaterial != null)
         return visual.activeSelf;
     }
 
-    private TMP_Text GetPaylineText(int rowIndex)
-    {
-        return paylineBetAmountTexts != null && rowIndex >= 0 && rowIndex < paylineBetAmountTexts.Length
-            ? paylineBetAmountTexts[rowIndex]
-            : null;
-    }
-
     private PayBoxDigitDisplay GetPaylineAmountDisplay(int rowIndex)
     {
         return paylineBetAmountDisplays != null && rowIndex >= 0 && rowIndex < paylineBetAmountDisplays.Length
             ? paylineBetAmountDisplays[rowIndex]
             : null;
-    }
-
-    private void InsertPaylineTextPulse(Sequence sequence, TMP_Text text, float halfDuration)
-    {
-        if (text == null) return;
-        if (!originalPaylineTextColors.ContainsKey(text)) originalPaylineTextColors.Add(text, text.color);
-        Color original = originalPaylineTextColors[text];
-        sequence.Insert(0f, text.DOFade(original.a * paylineTextDimAlpha, halfDuration).SetEase(Ease.InOutSine));
-        sequence.Insert(halfDuration, text.DOFade(original.a, halfDuration).SetEase(Ease.InOutSine));
     }
 
     private float GetSharedWinningRowPresentationDuration(
@@ -1420,19 +1315,6 @@ if (target.sevenOuterMaterial != null)
             GlowTarget target = glowTargets[index];
             if (target.outline == null) continue;
 
-            if (target.usesSevenAlphaHalo)
-            {
-                target.currentAlpha = 0f;
-                if (target.sevenInnerMaterial != null) target.sevenInnerMaterial.SetColor("_GlowColor", new Color(1f, 0.98f, 0.72f, 0f));
-                if (target.sevenOuterMaterial != null) target.sevenOuterMaterial.SetColor("_GlowColor", new Color(1f, 0.8431373f, 0f, 0f));
-                target.outline.effectColor = target.originalColor;
-                target.outline.effectDistance = target.originalDistance;
-                target.outline.enabled = target.originalEnabled;
-                target.outline.useGraphicAlpha = target.originalUseGraphicAlpha;
-                target.sourceImage.useSpriteMesh = target.originalUseSpriteMesh;
-                continue;
-            }
-
             if (target.createdByController)
             {
                 target.outline.effectColor = new Color(glowColor.r, glowColor.g, glowColor.b, 0f);
@@ -1461,16 +1343,6 @@ if (target.sevenOuterMaterial != null)
         }
     }
 
-    private void RestorePaylineTextOpacity(TMP_Text onlyText = null)
-    {
-        foreach (KeyValuePair<TMP_Text, Color> textColor in originalPaylineTextColors)
-        {
-            if (textColor.Key == null || (onlyText != null && textColor.Key != onlyText)) continue;
-            DOTween.Kill(textColor.Key);
-            textColor.Key.color = textColor.Value;
-        }
-    }
-
     private void RestorePaylineAmountSprites(PayBoxDigitDisplay onlyDisplay = null)
     {
         if (paylineBetAmountDisplays == null) return;
@@ -1481,6 +1353,10 @@ if (target.sevenOuterMaterial != null)
             display.EndWinningPresentation();
         }
     }
+
+    #endregion
+
+    #region Reel Stopping & Movement
 
     /// <summary>
     /// Stops reels left-to-right using resultMatrix[reel][row] where rows are top-to-bottom.
@@ -1634,6 +1510,10 @@ if (target.sevenOuterMaterial != null)
         }
     }
 
+    #endregion
+
+    #region Reel Setup & Runtime Cells
+
     private bool EnsureInitialized()
     {
         if (initialized) return true;
@@ -1776,6 +1656,10 @@ if (target.sevenOuterMaterial != null)
 
         return cell;
     }
+
+    #endregion
+
+    #region Winning Symbol Frames & Selection Input
 
     private List<WinningSymbolSpriteAnimator> StartWinningSymbolFrameAnimations(IReadOnlyList<WinLine> winningLines, int activeRowIndex)
     {
@@ -2110,6 +1994,10 @@ if (target.sevenOuterMaterial != null)
         return false;
     }
 
+    #endregion
+
+    #region Cleanup & Lifecycle Shutdown
+
     private void CleanupRuntimeState()
     {
         StopWinningAnimations();
@@ -2157,5 +2045,7 @@ if (target.sevenOuterMaterial != null)
         runtimeStrikeLineClones.Clear();
         strikeLinesByRow.Clear();
     }
+
+    #endregion
 
 }

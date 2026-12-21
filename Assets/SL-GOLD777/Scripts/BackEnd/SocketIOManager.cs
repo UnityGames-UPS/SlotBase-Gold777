@@ -316,8 +316,9 @@ public class SocketIOManager : MonoBehaviour
 
     private void OnInitReceived(string jsonData)
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log($"[SocketIO] Init received. {jsonData} ");
-        
+#endif
 
         try
         {
@@ -591,7 +592,9 @@ public class SocketIOManager : MonoBehaviour
 
             if (serverResponse.payload?.lineWins != null)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 Debug.Log($"[Gold777 Wins] Raw lineWins={JsonConvert.SerializeObject(serverResponse.payload.lineWins)}");
+#endif
             }
 
             GameConfig gameConfig = gameManager.gameConfig;
@@ -650,7 +653,9 @@ public class SocketIOManager : MonoBehaviour
 
     private void OnJackpotSyncReceived(string jsonData)
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         Debug.Log($"[SocketIO] Jackpot Sync received: {jsonData}");
+#endif
 
         try
         {

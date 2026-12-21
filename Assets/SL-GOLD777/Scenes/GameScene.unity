@@ -1453,7 +1453,6 @@ RectTransform:
   - {fileID: 2085209290}
   - {fileID: 1995851304}
   - {fileID: 1532151065}
-  - {fileID: 256372665}
   m_Father: {fileID: 787761061}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -3470,6 +3469,7 @@ RectTransform:
   - {fileID: 759500668}
   - {fileID: 1564358034}
   - {fileID: 471309776}
+  - {fileID: 981035799}
   m_Father: {fileID: 787761061}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -4417,11 +4417,11 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 701521494}
-  m_Father: {fileID: 77617598}
+  m_Father: {fileID: 787761061}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 827.572, y: -277.29996}
+  m_AnchoredPosition: {x: 796, y: -205.99995}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &256372666
@@ -12915,10 +12915,10 @@ RectTransform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 2139043951}
+  - {fileID: 256372665}
   - {fileID: 208765032}
   - {fileID: 218825110}
   - {fileID: 77617598}
-  - {fileID: 981035799}
   m_Father: {fileID: 274675663}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
@@ -13996,7 +13996,6 @@ MonoBehaviour:
   gameManager: {fileID: 1206269883}
   popupManager: {fileID: 1363796882}
   jsFunctCalls: {fileID: 1504510397}
-  gameScreen: {fileID: 0}
   betAmountText: {fileID: 2087443015}
   betPlusButton: {fileID: 125909518}
   betMinusButton: {fileID: 699784534}
@@ -14004,10 +14003,6 @@ MonoBehaviour:
   - {fileID: 896285902}
   - {fileID: 1604564537}
   - {fileID: 1386115071}
-  goldBetBox1Text: {fileID: 0}
-  goldBetBox2Text: {fileID: 0}
-  goldBetBox3Text: {fileID: 0}
-  maximumBetButton: {fileID: 0}
   balanceText: {fileID: 646092521}
   winAmountText: {fileID: 1377333232}
   winTextObject: {fileID: 1556578043}
@@ -14026,7 +14021,6 @@ MonoBehaviour:
   autoPlay500Button: {fileID: 391555213}
   autoPlayInfiniteButton: {fileID: 1768285908}
   settingsPanel: {fileID: 429142134}
-  settingsPanelRect: {fileID: 910395996}
   settingsOpenButton: {fileID: 642649741}
   settingsCloseButton: {fileID: 900673715}
   settingsBgCloseButton: {fileID: 429142138}
@@ -14041,11 +14035,9 @@ MonoBehaviour:
   soundPanelCloseButton: {fileID: 2107744260}
   soundPanelOpenButton: {fileID: 1704549427}
   gameRulesPanel: {fileID: 2115638691}
-  gameRulesPanelRect: {fileID: 1439971687}
   gameRulesOpenButton: {fileID: 2059801965}
   gameRulesBackButton: {fileID: 688696303}
   guidePanel: {fileID: 627276382}
-  guidePanelRect: {fileID: 1469877705}
   guideOpenButton: {fileID: 908605949}
   guideBackButton: {fileID: 1882644028}
   totalLineCountText: {fileID: 731576410}
@@ -15616,11 +15608,11 @@ RectTransform:
   - {fileID: 1344752474}
   - {fileID: 1556097669}
   - {fileID: 1125131706}
-  m_Father: {fileID: 787761061}
+  m_Father: {fileID: 208765032}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -119.36102}
+  m_AnchoredPosition: {x: -131.38998, y: -128.66232}
   m_SizeDelta: {x: 260, y: 230}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &981035800
@@ -18965,7 +18957,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f521a04de7f494272a617b2719edd271, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SocketIOManager
-  testToken: 7b4929a60001406283e15dd65f533e31
+  testToken: 0ada3e74b5b94f7e8f453ca565edd943
   gameManager: {fileID: 1206269883}
   uiManager: {fileID: 885496184}
   popupManager: {fileID: 1363796882}
@@ -22610,10 +22602,6 @@ MonoBehaviour:
     framesPerSecond: 30
   winningStrikeLine: {fileID: 471309777}
   strikeLineLayerParent: {fileID: 0}
-  paylineBetAmountTexts:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
   paylineBetAmountDisplays:
   - {fileID: 896285902}
   - {fileID: 1604564537}
@@ -22625,12 +22613,8 @@ MonoBehaviour:
   glowIntensity: 0.85
   glowColor: {r: 1, g: 0.9, b: 0.15, a: 1}
   glowOutlineDistance: 1.25
-  sevenGlowOutlineDistance: 4
   sevenGlowScale: 1.12
-  sevenInnerHaloScale: 1.03
-  sevenOuterHaloScale: 1.07
   logGlowDiagnostics: 1
-  paylineTextDimAlpha: 0.3
   barLetterScale: 1.2
   singleLinePulseCount: 2
   letterStaggerDelay: 0.05
@@ -32208,7 +32192,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0d578ca2b32e2814cad424cc65918539, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gold777SymbolPayoutPopupController
-  reelController: {fileID: 0}
+  reelController: {fileID: 1483144624}
   gameManager: {fileID: 1206269883}
   popupVisualRoot: {fileID: 981035798}
   popupRectTransform: {fileID: 981035799}

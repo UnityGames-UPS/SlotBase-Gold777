@@ -498,7 +498,9 @@ public class GameManager : MonoBehaviour
         lastResult = result;
         balanceSyncVersionAtSpinResult = balanceSyncVersion;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         LogGold777SpinResult(result);
+#endif
 
         if (stopRequested && currentState == GameState.Spinning)
         {
@@ -514,6 +516,7 @@ public class GameManager : MonoBehaviour
 
     private void LogGold777SpinResult(SpinResult result)
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         var matrix = new StringBuilder();
         if (result.resultMatrix != null)
         {
@@ -560,6 +563,7 @@ public class GameManager : MonoBehaviour
             ? result.playerData.balance.ToString("0.00")
             : "not supplied";
         Debug.Log($"[Gold777 Result] matrix={matrix} | wins={wins} | totalWin={totalWin:0.00} | backendBalance={backendBalance}");
+#endif
     }
 
     private void ProcessSpinResult()

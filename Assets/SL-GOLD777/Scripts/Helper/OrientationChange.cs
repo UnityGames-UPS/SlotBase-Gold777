@@ -33,7 +33,6 @@ public class OrientationChange : MonoBehaviour
     public static event Action<OrientationMode, int, int> OnOrientationChanged;
     public event Action<OrientationMode, int, int> OnOrientationChangedInstance;
 
-    private Vector2 ReferenceAspect;
     private Tween matchTween;
     private Tween rotationTween;
     private Coroutine rotationRoutine;
@@ -67,14 +66,6 @@ public class OrientationChange : MonoBehaviour
 
     private void Awake()
     {
-        if (CanvasScaler != null)
-        {
-            ReferenceAspect = CanvasScaler.referenceResolution;
-        }
-        else
-        {
-            ReferenceAspect = new Vector2(1920, 1080);
-        }
     }
 
     private void Start()

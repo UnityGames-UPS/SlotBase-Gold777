@@ -14,9 +14,6 @@ public class UIManager : MonoBehaviour
     [SerializeField] private PopupManager popupManager;
     [SerializeField] private JSFunctCalls jsFunctCalls;
 
-    [Header("Loading & Intro")]
-    [SerializeField] private GameObject gameScreen;
-
     [Header("Bet Controls")]
     [SerializeField] private TMP_Text betAmountText;
     [SerializeField] private Button betPlusButton;
@@ -25,10 +22,6 @@ public class UIManager : MonoBehaviour
     [Header("Gold 777 Betting UI")]
     [Tooltip("Optional sprite-based replacements for the three TMP payline amounts, ordered top, middle, bottom.")]
     [SerializeField] private PayBoxDigitDisplay[] goldBetBoxDigitDisplays = new PayBoxDigitDisplay[Gold777PaylineCount];
-    [SerializeField] private TMP_Text goldBetBox1Text;
-    [SerializeField] private TMP_Text goldBetBox2Text;
-    [SerializeField] private TMP_Text goldBetBox3Text;
-    [SerializeField] private Button maximumBetButton;
 
     [Header("Balance & Win")]
     [SerializeField] private TMP_Text balanceText;
@@ -58,7 +51,6 @@ public class UIManager : MonoBehaviour
 
     [Header("Settings Panel")]
     [SerializeField] private GameObject settingsPanel;
-    [SerializeField] private RectTransform settingsPanelRect;
     [SerializeField] private Button settingsOpenButton;
     [SerializeField] private Button settingsCloseButton;
     [SerializeField] private Button settingsBgCloseButton;
@@ -79,13 +71,11 @@ public class UIManager : MonoBehaviour
 
     [Header("Game Rules Panel")]
     [SerializeField] private GameObject gameRulesPanel;
-    [SerializeField] private RectTransform gameRulesPanelRect;
     [SerializeField] private Button gameRulesOpenButton;
     [SerializeField] private Button gameRulesBackButton;
 
     [Header("Guide Panel")]
     [SerializeField] private GameObject guidePanel;
-    [SerializeField] private RectTransform guidePanelRect;
     [SerializeField] private Button guideOpenButton;
     [SerializeField] private Button guideBackButton;
 
@@ -124,16 +114,8 @@ public class UIManager : MonoBehaviour
     private bool isExpanded = false;
     private bool isSettingsPanelOpen = false;
 
-    private Tween balanceTween;
-    private Tween winTween;
-
     [SerializeField] private float rapidStopCooldown = 1f;
     private float lastRapidStopTime = -99f;
-
-    [Header("UI State")]
-    private double currentWinDisplayValue = 0;
-
-
 
     private void Awake()
     {
@@ -250,7 +232,6 @@ public class UIManager : MonoBehaviour
     {
         if (betPlusButton) betPlusButton.onClick.AddListener(() => gameManager.IncreaseBet());
         if (betMinusButton) betMinusButton.onClick.AddListener(() => gameManager.DecreaseBet());
-        if (maximumBetButton) maximumBetButton.onClick.AddListener(() => gameManager.SetMaximumBet());
 
         if (spinButton)
         {
@@ -349,7 +330,6 @@ public class UIManager : MonoBehaviour
 
     internal void OnGameInitialized()
     {
-        currentWinDisplayValue = 0;
         UpdateBetDisplay();
         UpdateBalanceDisplay();
         UpdateWinDisplay(0);
@@ -367,11 +347,6 @@ public class UIManager : MonoBehaviour
         UpdateWinDisplay(0);
 
         CloseAutoPlayPanelImmediate();
-    }
-
-    internal void OnSpinResultReceived()
-    {
-        SetSpinStopButtonStates(isSpinningState: true, isInteractable: true);
     }
 
     internal void OnSpinStopping(SpinResult result = null)
@@ -508,9 +483,6 @@ public class UIManager : MonoBehaviour
         Debug.Log($"[Gold777 Bet] Display | index={gameManager.currentBetIndex} | total={totalPay:0.00} | configPaylines={gameManager.gameConfig.paylineCount} | perLine={betPerPayline:0.00}");
 
         if (betAmountText) betAmountText.text = FormatBetAmount(totalPay);
-        if (goldBetBox1Text) goldBetBox1Text.text = FormatBetAmount(betPerPayline);
-        if (goldBetBox2Text) goldBetBox2Text.text = FormatBetAmount(betPerPayline);
-        if (goldBetBox3Text) goldBetBox3Text.text = FormatBetAmount(betPerPayline);
 
         if (goldBetBoxDigitDisplays != null)
         {
@@ -528,7 +500,6 @@ public class UIManager : MonoBehaviour
     {
         SetButtonInteractable(betMinusButton, true);
         SetButtonInteractable(betPlusButton, true);
-        if (maximumBetButton) maximumBetButton.interactable = true;
     }
 
     #endregion
@@ -958,7 +929,6 @@ public class UIManager : MonoBehaviour
 
     private void UpdateWinDisplay(double amount)
     {
-        currentWinDisplayValue = amount;
         if (winAmountText) winAmountText.text = FormatAmount(amount);
 
         bool showWinText = amount > 0;
@@ -973,18 +943,6 @@ public class UIManager : MonoBehaviour
             SetGameObjectActive(goodLuckObject, true);
             SetGameObjectActive(winTextObject, false);
         }
-    }
-
-    private void AnimateBalanceUpdate(double newBalance, double startBalance = -1f, float durationOverride = -1f)
-    {
-        if (balanceTween != null) balanceTween.Kill();
-        SetTMPText(balanceText, "BALANCE : " + FormatAmount(newBalance));
-    }
-
-    private void AnimateWinUpdate(double targetWin, float duration = 0.8f)
-    {
-        if (winTween != null) winTween.Kill();
-        UpdateWinDisplay(targetWin);
     }
 
     #endregion
@@ -1005,7 +963,6 @@ public class UIManager : MonoBehaviour
     {
         SetButtonInteractable(betPlusButton, enabled);
         SetButtonInteractable(betMinusButton, enabled);
-        if (maximumBetButton) maximumBetButton.interactable = enabled;
     }
 
     #endregion
@@ -1106,8 +1063,6 @@ public class UIManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (balanceTween != null) balanceTween.Kill();
-        if (winTween != null) winTween.Kill();
         DOTween.KillAll();
     }
     #endregion
