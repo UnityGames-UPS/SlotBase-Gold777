@@ -5,6 +5,8 @@ using UnityEngine;
 
 public class GameManager : MonoBehaviour
 {
+    private const int Gold777PaylineCount = 3;
+
     [Header("References")]
     [SerializeField] internal SocketIOManager socketManager;
     [SerializeField] internal UIManager uiManager;
@@ -379,6 +381,21 @@ public class GameManager : MonoBehaviour
 
         uiManager.OnSpinStopping(lastResult);
         currentState = GameState.Idle;
+
+        if (winVal > 0d)
+        {
+            AudioManager.Instance?.PlayWinResult();
+        }
+        else
+        {
+            AudioManager.Instance?.PlayNoWinResult();
+        }
+
+        decimal betPerPayline = (decimal)pendingSpinStake / Gold777PaylineCount;
+        if (betPerPayline > 0m && (decimal)winVal >= betPerPayline * 10m)
+        {
+            AudioManager.Instance?.PlayBigWin();
+        }
 
         treasureChestController?.OnReelsStopped(HasConfirmedGold777WinningPayline(lastResult));
 

@@ -194,10 +194,12 @@ public class TreasureChestController : MonoBehaviour
         if (!IsCurrent(version)) yield break;
 
         currentState = ChestState.Opening;
+        AudioManager.Instance?.PlayTreasureChestOpen();
         ApplySequenceOffset(openingPositionOffset);
         yield return PlayFrames(openingWithJumpFrames, openingWithJumpFrameRate, version);
         if (!IsCurrent(version)) yield break;
 
+        AudioManager.Instance?.NotifyTreasureChestOpeningAnimationComplete();
         currentState = ChestState.OpenWaitingForNextSpin;
         yield return LidMotionLoop(version);
     }

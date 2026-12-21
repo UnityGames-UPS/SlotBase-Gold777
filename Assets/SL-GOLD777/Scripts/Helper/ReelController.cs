@@ -180,6 +180,7 @@ private float sevenGlowScale = 1.12f;
     private readonly HashSet<Image> runtimeStrikeLineClones = new HashSet<Image>();
     private readonly Dictionary<GameObject, WinningSymbolSpriteAnimator> winningSymbolAnimators = new Dictionary<GameObject, WinningSymbolSpriteAnimator>();
     private readonly HashSet<WinningSymbolSpriteAnimator> activeWinningSymbolAnimators = new HashSet<WinningSymbolSpriteAnimator>();
+    private readonly HashSet<int> paylineHighlightSoundLineIds = new HashSet<int>();
     private readonly List<RaycastResult> pointerRaycastResults = new List<RaycastResult>();
     private readonly List<PayBoxDigitDisplay> blinkingPaylineAmountDisplays = new List<PayBoxDigitDisplay>();
     private Coroutine stopRoutine;
@@ -190,7 +191,9 @@ private float sevenGlowScale = 1.12f;
     private int winningPresentationGeneration;
     private bool initialized;
     private SpinSpeed activeSpinSpeed = SpinSpeed.Normal;
+    private int activeReelSpinAudioGeneration;
     private bool firstWinningLinePresentationRaised;
+    private bool paylineHighlightSoundPlayed;
     private bool portraitStencilClipping;
 
     /// <summary>
@@ -324,8 +327,11 @@ private float sevenGlowScale = 1.12f;
         if (!EnsureInitialized() || stopRoutine != null || AnyReelSpinning() || activeTweens.Count > 0) return false;
 
         StopWinningAnimations();
+        AudioManager.Instance?.BeginPaylineHighlightCycle();
         ReelsStarted?.Invoke();
         activeSpinSpeed = spinSpeedMode;
+        paylineHighlightSoundPlayed = false;
+        paylineHighlightSoundLineIds.Clear();
 
         for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
         {
@@ -333,6 +339,10 @@ private float sevenGlowScale = 1.12f;
             if (reel == null) continue;
             reel.spinning = true;
         }
+
+        activeReelSpinAudioGeneration = AudioManager.Instance != null
+            ? AudioManager.Instance.PlayReelSpin()
+            : 0;
 
         return true;
     }
@@ -416,6 +426,7 @@ private float sevenGlowScale = 1.12f;
     /// <summary>Immediately restores presentation state before the next spin or an aborted round.</summary>
     private void StopWinningAnimations()
     {
+        AudioManager.Instance?.CancelPendingPaylineHighlight();
         winningPresentationGeneration++;
         if (winningAnimationRoutine != null)
         {
@@ -462,7 +473,7 @@ private float sevenGlowScale = 1.12f;
     {
         for (int index = 0; index < rowPresentations.Count; index++)
         {
-            yield return PlayWinningLine(rowPresentations[index], pulseCount, rowPresentationDuration);
+            yield return PlayWinningLine(rowPresentations[index], pulseCount, rowPresentationDuration, rowPresentations.Count);
 
             // Only a single repeating row receives a deliberate static interval.
             // Multi-row presentation advances immediately after the active row ends.
@@ -498,7 +509,7 @@ private float sevenGlowScale = 1.12f;
             if (presentationGeneration != winningPresentationGeneration)
                 yield break;
 
-            yield return PlayWinningLine(rowPresentations[index], pulseCount, rowPresentationDuration);
+            yield return PlayWinningLine(rowPresentations[index], pulseCount, rowPresentationDuration, rowPresentations.Count);
         }
 
         if (presentationGeneration != winningPresentationGeneration)
@@ -523,11 +534,19 @@ private void ExpandViewportMasks()
         mask.padding = new Vector4(-winningViewportHorizontalPadding, 0f, -winningViewportHorizontalPadding, 0f);
     }
 }
-private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int pulseCount, float presentationDuration)
+private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int pulseCount, float presentationDuration, int winningPaylineCount)
 {
     float presentationStartTime = Time.time;
     int rowIndex = rowPresentation.rowIndex;
     ShowStrikeLine(rowIndex);
+    if (winningPaylineCount == 1)
+    {
+        PlayPaylineHighlightOnce();
+    }
+    else
+    {
+        PlayPaylineHighlightForWinningLine(rowPresentation);
+    }
     RaiseFirstWinningLinePresented();
     var winningCells = new List<RuntimeCell>();
     for (int reelIndex = 0; reelIndex < reels.Length; reelIndex++)
@@ -597,6 +616,26 @@ private IEnumerator PlayWinningLine(WinningRowPresentation rowPresentation, int 
 
         firstWinningLinePresentationRaised = true;
         FirstWinningLinePresented?.Invoke();
+    }
+
+    private void PlayPaylineHighlightOnce()
+    {
+        if (paylineHighlightSoundPlayed) return;
+
+        paylineHighlightSoundPlayed = true;
+        AudioManager.Instance?.QueuePaylineHighlightAfterTreasureChestOpen();
+    }
+
+    private void PlayPaylineHighlightForWinningLine(WinningRowPresentation rowPresentation)
+    {
+        if (AudioManager.Instance == null || !AudioManager.Instance.IsTreasureChestOpeningComplete) return;
+        if (rowPresentation == null || rowPresentation.winningLines == null || rowPresentation.winningLines.Count == 0) return;
+
+        int lineId = rowPresentation.winningLines[0].lineId;
+        if (paylineHighlightSoundLineIds.Contains(lineId)) return;
+
+        if (AudioManager.Instance.PlayPaylineHighlight())
+            paylineHighlightSoundLineIds.Add(lineId);
     }
 
     #endregion
@@ -1381,6 +1420,7 @@ private void RestoreViewportMaskPadding()
         bool accelerated,
         SpinSpeed spinSpeedMode)
     {
+        int reelSpinAudioGeneration = activeReelSpinAudioGeneration;
         float landingDuration = GetLandingDuration(spinSpeedMode, accelerated);
 
         if (!accelerated && spinSpeedMode == SpinSpeed.QuickSpin)
@@ -1397,6 +1437,7 @@ private void RestoreViewportMaskPadding()
             }
 
             yield return new WaitUntil(() => completedReels >= scheduledReels);
+            AudioManager.Instance?.StopReelSpin(reelSpinAudioGeneration);
             stopRoutine = null;
             onComplete?.Invoke();
             yield break;
@@ -1422,6 +1463,7 @@ private void RestoreViewportMaskPadding()
             }
         }
 
+        AudioManager.Instance?.StopReelSpin(reelSpinAudioGeneration);
         stopRoutine = null;
         onComplete?.Invoke();
     }
@@ -1486,6 +1528,7 @@ private void RestoreViewportMaskPadding()
         {
             activeTweens.Remove(sequence);
             reel.stopSequence = null;
+            AudioManager.Instance?.PlayReelStop();
             onComplete?.Invoke();
         });
     }
@@ -2000,6 +2043,8 @@ private void RestoreViewportMaskPadding()
 
     private void CleanupRuntimeState()
     {
+        AudioManager.Instance?.StopReelSpin(activeReelSpinAudioGeneration);
+        activeReelSpinAudioGeneration = 0;
         StopWinningAnimations();
         StopAllCoroutines();
         stopRoutine = null;

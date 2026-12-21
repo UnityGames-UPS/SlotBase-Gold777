@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 
 public class AudioManager : MonoBehaviour
 {
@@ -37,23 +38,38 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip clipPopupOpenClose;
     [SerializeField] private AudioClip clipResultPopupOpen;
     [SerializeField] private AudioClip clipAutoplayPanelOpen;
+    [SerializeField] private AudioClip clipReelSpin;
     [SerializeField] private AudioClip clipReelStop;
     [SerializeField] private AudioClip clipTurboButtonClick;
-    [SerializeField] private AudioClip clipTensionBuilder;
-    [SerializeField] private AudioClip clipWinBox;
+    [SerializeField] private AudioClip clipTreasureChestOpen;
+    [SerializeField] private AudioClip clipBigWin;
+    [SerializeField] private AudioClip clipWinResult;
+    [SerializeField] private AudioClip clipNoWinResult;
+    [SerializeField] private AudioClip clipPaylineHighlight;
 
     private bool _musicEnabled = true;
     private bool _sfxEnabled   = true;
     private float _musicVolume = 0.5f;
     private float _sfxVolume   = 1.0f;
+    private Coroutine pendingPaylineHighlightRoutine;
+    private int paylineHighlightRequestVersion;
+    private int treasureChestOpenPlaybackVersion;
+    private float treasureChestOpenPlaybackEndTime;
+    private bool treasureChestOpeningAnimationCompleted;
+    private int reelSpinPlaybackGeneration;
+    private bool reelSpinLoopActive;
+    private AudioSource reelSpinSource;
 
     internal bool MusicEnabled => _musicEnabled;
     internal bool SfxEnabled   => _sfxEnabled;
     internal float MusicVolume => _musicVolume;
     internal float SfxVolume   => _sfxVolume;
+    internal bool IsTreasureChestOpeningComplete =>
+        treasureChestOpenPlaybackVersion > 0 &&
+        treasureChestOpeningAnimationCompleted &&
+        Time.realtimeSinceStartup >= treasureChestOpenPlaybackEndTime;
 
     internal AudioClip ClipTurboButtonClick => clipTurboButtonClick;
-    internal AudioClip ClipTensionBuilder => clipTensionBuilder;
     internal AudioClip ClipResultPopupOpen => clipResultPopupOpen;
 
     internal void SetMusicEnabled(bool on)
@@ -213,6 +229,42 @@ public class AudioManager : MonoBehaviour
         PlayUISound(clipReelStop);
     }
 
+    internal int PlayReelSpin()
+    {
+        reelSpinPlaybackGeneration++;
+
+        if (reelSpinLoopActive && reelSpinSource != null && reelSpinSource.clip == clipReelSpin)
+        {
+            StopSource(reelSpinSource);
+        }
+
+        reelSpinLoopActive = false;
+        reelSpinSource = null;
+
+        if (!_sfxEnabled || clipReelSpin == null) return reelSpinPlaybackGeneration;
+
+        AudioSource targetSource = uiSource != null ? uiSource : reserveSource;
+        if (targetSource == null) return reelSpinPlaybackGeneration;
+
+        PlayLoop(targetSource, clipReelSpin);
+        reelSpinSource = targetSource;
+        reelSpinLoopActive = true;
+        return reelSpinPlaybackGeneration;
+    }
+
+    internal void StopReelSpin(int playbackGeneration)
+    {
+        if (playbackGeneration != reelSpinPlaybackGeneration || !reelSpinLoopActive) return;
+
+        if (reelSpinSource != null && reelSpinSource.clip == clipReelSpin)
+        {
+            StopSource(reelSpinSource);
+        }
+
+        reelSpinLoopActive = false;
+        reelSpinSource = null;
+    }
+
     internal void PlayTurboButtonClick()
     {
         PlayUISound(clipTurboButtonClick != null ? clipTurboButtonClick : clipGeneralButtonClick);
@@ -220,28 +272,102 @@ public class AudioManager : MonoBehaviour
 
     internal void PlayTurboBtnClick() => PlayTurboButtonClick();
 
-    internal void PlayTensionBuilder()
+    internal void PlayTreasureChestOpen()
     {
-        if (!_sfxEnabled || clipTensionBuilder == null) return;
-        AudioSource targetSource = (reserveSource != null) ? reserveSource : uiSource;
-        PlayLoop(targetSource, clipTensionBuilder);
+        treasureChestOpenPlaybackVersion++;
+
+        AudioSource targetSource = uiSource != null && !uiSource.isPlaying
+            ? uiSource
+            : reserveSource != null
+                ? reserveSource
+                : uiSource;
+        float sourcePitch = targetSource != null ? Mathf.Abs(targetSource.pitch) : 1f;
+        treasureChestOpenPlaybackEndTime = _sfxEnabled && clipTreasureChestOpen != null
+            ? Time.realtimeSinceStartup + (clipTreasureChestOpen.length / Mathf.Max(0.01f, sourcePitch))
+            : Time.realtimeSinceStartup;
+
+        PlayUISound(clipTreasureChestOpen);
     }
 
-    internal void StopTensionBuilder()
+    internal void QueuePaylineHighlightAfterTreasureChestOpen()
     {
-        if (reserveSource != null && reserveSource.clip == clipTensionBuilder)
+        CancelPendingPaylineHighlight();
+
+        int requestVersion = paylineHighlightRequestVersion;
+        int requiredChestOpenPlaybackVersion = treasureChestOpenPlaybackVersion > 0
+            ? treasureChestOpenPlaybackVersion
+            : 1;
+        pendingPaylineHighlightRoutine = StartCoroutine(
+            PlayPaylineHighlightAfterTreasureChestOpen(requestVersion, requiredChestOpenPlaybackVersion));
+    }
+
+    internal void BeginPaylineHighlightCycle()
+    {
+        CancelPendingPaylineHighlight();
+        treasureChestOpenPlaybackVersion = 0;
+        treasureChestOpenPlaybackEndTime = Time.realtimeSinceStartup;
+        treasureChestOpeningAnimationCompleted = false;
+    }
+
+    internal void NotifyTreasureChestOpeningAnimationComplete()
+    {
+        treasureChestOpeningAnimationCompleted = true;
+    }
+
+    internal void CancelPendingPaylineHighlight()
+    {
+        paylineHighlightRequestVersion++;
+        if (pendingPaylineHighlightRoutine != null)
         {
-            StopSource(reserveSource);
-        }
-        if (uiSource != null && uiSource.clip == clipTensionBuilder)
-        {
-            StopSource(uiSource);
+            StopCoroutine(pendingPaylineHighlightRoutine);
+            pendingPaylineHighlightRoutine = null;
         }
     }
 
-    internal void PlayWinBox()
+    private IEnumerator PlayPaylineHighlightAfterTreasureChestOpen(int requestVersion, int requiredChestOpenPlaybackVersion)
     {
-        PlayUISound(clipWinBox);
+        while (requestVersion == paylineHighlightRequestVersion &&
+               (treasureChestOpenPlaybackVersion < requiredChestOpenPlaybackVersion ||
+                !treasureChestOpeningAnimationCompleted))
+        {
+            yield return null;
+        }
+
+        while (requestVersion == paylineHighlightRequestVersion &&
+               Time.realtimeSinceStartup < treasureChestOpenPlaybackEndTime)
+        {
+            yield return null;
+        }
+
+        if (requestVersion != paylineHighlightRequestVersion)
+            yield break;
+
+        pendingPaylineHighlightRoutine = null;
+        PlayPaylineHighlight();
+    }
+
+    internal void PlayBigWin()
+    {
+        PlayUISound(clipBigWin);
+    }
+
+    internal void PlayWinResult()
+    {
+        PlayUISound(clipWinResult);
+    }
+
+    internal void PlayNoWinResult()
+    {
+        PlayUISound(clipNoWinResult);
+    }
+
+    internal bool PlayPaylineHighlight()
+    {
+        if (!_sfxEnabled || clipPaylineHighlight == null) return false;
+        if (uiSource == null && reserveSource == null) return false;
+
+        PlayUISound(clipPaylineHighlight);
+        return true;
     }
 
     private bool isForceMuted = false;

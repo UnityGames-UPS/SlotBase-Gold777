@@ -18957,7 +18957,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f521a04de7f494272a617b2719edd271, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SocketIOManager
-  testToken: 0ada3e74b5b94f7e8f453ca565edd943
+  testToken: 1668f20d4f88435bb38c0e9edd1952d9
   gameManager: {fileID: 1206269883}
   uiManager: {fileID: 885496184}
   popupManager: {fileID: 1363796882}
@@ -19767,7 +19767,7 @@ MonoBehaviour:
   uiSource: {fileID: 72827552}
   reserveSource: {fileID: 126421844}
   primaryButtonSource: {fileID: 723936146}
-  clipGameMainBg: {fileID: 8300000, guid: d8c88b2d06114d34c99e647bca616884, type: 3}
+  clipGameMainBg: {fileID: 8300000, guid: 677880e4cf13f04488e09ffaafb09c29, type: 3}
   clipBetPlusMinus: {fileID: 8300000, guid: 963b50cc5a7e148c0a32eb72e5473178, type: 3}
   clipMaxBetReached: {fileID: 8300000, guid: 8cb7fe610bb604eb689ba2167c2eabe6, type: 3}
   clipPrimaryActionButton: {fileID: 8300000, guid: dece2b38e3fac486491e40d70b00577f, type: 3}
@@ -19775,10 +19775,14 @@ MonoBehaviour:
   clipPopupOpenClose: {fileID: 8300000, guid: c2ed94ff9b16b4493b05db8e783049c7, type: 3}
   clipResultPopupOpen: {fileID: 8300000, guid: 207f1a969cd544950a95b346b3069b47, type: 3}
   clipAutoplayPanelOpen: {fileID: 8300000, guid: b5fa0e1081b524a02aa50b9b2088ef61, type: 3}
-  clipReelStop: {fileID: 8300000, guid: c68a5514ce720e2498789b6ed85523db, type: 3}
+  clipReelSpin: {fileID: 8300000, guid: 3ecc4e12ad39afe4ca52706352c55b14, type: 3}
+  clipReelStop: {fileID: 8300000, guid: a816999ab26175c448afa2e7180eaccb, type: 3}
   clipTurboButtonClick: {fileID: 8300000, guid: 1545ce2f353594bdd85973934497bbba, type: 3}
-  clipTensionBuilder: {fileID: 8300000, guid: 7a5efddc3d2655d4396d15f5638e3965, type: 3}
-  clipWinBox: {fileID: 8300000, guid: 067629d4ce4a26e499b0179e85d4dc3f, type: 3}
+  clipTreasureChestOpen: {fileID: 8300000, guid: 66bccff507aa45f42b8bede634ae6d06, type: 3}
+  clipBigWin: {fileID: 8300000, guid: 207f1a969cd544950a95b346b3069b47, type: 3}
+  clipWinResult: {fileID: 8300000, guid: 6f31f812a967f40ccbdfb744c41d8c7f, type: 3}
+  clipNoWinResult: {fileID: 8300000, guid: c6b3b1badc4d20e498ac2f1975cfdfc3, type: 3}
+  clipPaylineHighlight: {fileID: 8300000, guid: 50ff95a09cccb499d80af8f5e75f73c2, type: 3}
 --- !u!4 &1330086577
 Transform:
   m_ObjectHideFlags: 0
