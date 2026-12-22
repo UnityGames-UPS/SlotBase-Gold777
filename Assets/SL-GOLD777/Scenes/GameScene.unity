@@ -18972,7 +18972,7 @@ MonoBehaviour:
   - {fileID: 491364572}
   - {fileID: 1047342772}
   - {fileID: 1986631932}
-  focusTimeoutEnabled: 0
+  focusTimeoutEnabled: 1
   enablePingDebug: 0
 --- !u!4 &1236468291
 Transform:
